@@ -6,7 +6,7 @@
 #                                partition table (0xE000, 0xF000), app (0x10000)
 #   tools/flash.sh app           app only (0x10000), for quick updates
 #   tools/flash.sh slot [FILE]   FPGA bitstream slot (0x210000), default
-#                                cores/ui/sdbridge.slot
+#                                cores/sdbridge/sdbridge.slot
 #   tools/flash.sh backup        read the whole 4 MB flash to dump/backup-<date>.bin
 #   tools/flash.sh stock FILE    restore boot2, partition table and app
 #                                (0x0-0x30000) from a full flash backup
@@ -36,7 +36,7 @@ case "$1" in
     $PY "${BFLB[@]}" --write --flash --file "$OUT/tang20k_bl616_bl616.bin" --addr 0x10000
     ;;
   slot)
-    SLOT=${2:-$ROOT/cores/ui/sdbridge.slot}
+    SLOT=${2:-$ROOT/cores/sdbridge/sdbridge.slot}
     $PY "${BFLB[@]}" --write --flash --file "$SLOT" --addr 0x210000
     ;;
   backup)

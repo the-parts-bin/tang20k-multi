@@ -11,7 +11,7 @@ obj*/
 /cores/pcxt/tools/dosimg/out/
 /cores/pcxt/tools/remote/build*/
 /cores/pcxt/tools/remote/vcpkg_installed/
-/cores/ui/build.log
+/cores/sdbridge/build.log
 *.slot
 *.gprj.user
 *.img

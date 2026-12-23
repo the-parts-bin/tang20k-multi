@@ -18,6 +18,8 @@ target_sources(app PRIVATE
     src/core_image.c
     src/core_load.c
     src/exfat.c
+    src/menu.c
+    src/menu_ui.c
 )
 
 sdk_set_main_file(src/main.c)

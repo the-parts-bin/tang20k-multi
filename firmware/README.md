@@ -50,10 +50,10 @@ Host tool: `../tools/tang20k_clk.py` (`get`, `set 0 27M --save`, `off 1`, …).
 ## SD card drive mode
 
 With the SD bridge bitstream in the BL616 flash slot (0x210000, see
-`../cores/ui`), the board can turn into a USB drive for the micro SD card:
+`../cores/sdbridge`), the board can turn into a USB drive for the micro SD card:
 
 ```sh
-../tools/tang20k_ops.py upload ../cores/ui/sdbridge.slot   # once (or written in BOOT mode)
+../tools/tang20k_ops.py upload ../cores/sdbridge/sdbridge.slot   # once (or written in BOOT mode)
 ../tools/tang20k_ops.py drive          # read-only; add --rw for writable
 # ... use the drive; eject it (or tang20k_ops.py undrive) to return
 ```

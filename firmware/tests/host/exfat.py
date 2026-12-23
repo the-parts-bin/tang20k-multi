@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""exfat.c on this PC, against a filesystem that Linux writes and against
+"""exfat.c and menu_ui.c on this PC, against a filesystem that Linux writes and against
 damaged ones. Needs exfatprogs and udisksctl; no root. About half a minute."""
 import os
 import random
+import struct
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,10 @@ def expect(ok, what):
 
 
 def sh(*a):
-    return subprocess.run(a, check=True, capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+    r = subprocess.run(a, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        sys.exit(f"{a[0]}: {r.stderr or r.stdout}")
+    return r.stdout
 
 
 def fill(m):
@@ -50,6 +54,21 @@ def fill(m):
                 f.flush()
                 os.fsync(f.fileno())
     files["cores/frag"] = b"".join(parts)
+    # for the menu
+    hdr = bytearray(4096)
+    struct.pack_into("<4sHH", hdr, 0, b"T20C", 1, 1024)
+    struct.pack_into("<II24s", hdr, 36, 1, 0, b"zx")
+    put("cores/Alpha.t20", hdr)
+    struct.pack_into("<4s", hdr, 836, b"pc")
+    put("cores/beta.T20", hdr)
+    struct.pack_into("<I", hdr, 36, 2)
+    put("cores/gamma.t20", hdr)
+    put("cores/.hidden.t20", hdr)
+    os.makedirs(m + "/images/pc/more")
+    for i in range(45):
+        put(f"images/pc/disk {i:02d}.img", bytes(1024 * i))
+    put("images/pc/" + "L" * 90 + ".img", b"")
+    put("images/pc/" + "M" * 120 + ".img", b"")
     os.remove(m + "/cores/filler 0007 with a long name.bin")
     return files
 
@@ -75,6 +94,9 @@ with tempfile.TemporaryDirectory() as d:
         sh("udisksctl", "unmount", "-b", dev)  # which also ends the loop device
     sh("fsck.exfat", "-n", part)
     image = open(part, "rb").read()
+    menu = d + "/menu"
+    sh("gcc", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover",
+       "-I", SRC, HERE + "/menu.c", SRC + "/menu_ui.c", SRC + "/exfat.c", "-o", menu)
     mbr = bytearray(512)
     mbr[446 + 4], mbr[462 + 4], mbr[510:] = 6, 7, b"\x55\xaa"
     mbr[462 + 8:462 + 12] = START.to_bytes(4, "little")
@@ -101,6 +123,38 @@ with tempfile.TemporaryDirectory() as d:
             code, said, _, err = find(img, p, "x")
             expect(code == 0 and said[0] == want, f"{p}: {said} {err}")
 
+    def screen(img, *keys):
+        r = subprocess.run([menu, img, *keys], capture_output=True, text=True)
+        expect(r.returncode == 0, f"menu {keys}: {r.stdout[-200:]} {r.stderr[:600]}")
+        return r.stdout
+
+    def selected(s):
+        return next((l.split(">")[1].split("  ")[0].strip() for l in s.splitlines() if ">" in l), None)
+
+    s = screen(disk)
+    if "-v" in sys.argv:
+        print(s, screen(disk, "b", "enter", "down", "down"))
+    expect(all("..." not in screen(disk, *k).splitlines()[29] for k in ([], ["b", "enter"])), "the hint is too long")
+    shown = [l[2:60].strip(" >") for l in s.splitlines()[5:25] if l.strip()]
+    want = sorted((p[6:-4] for p in files if p.count("/") == 1 and p.endswith(".t20")), key=str.lower)
+    want = sorted([*want, "Alpha", "beta", "gamma"], key=str.lower)
+    expect([x.replace("?", "") for x in shown] == ["".join(c for c in w if c < "\x80") for w in want],
+           f"cores: {shown} {want}")
+    for keys, sel in {("b", "enter"): "The SD card itself", ("b", "enter", "down", "down"): "disk 01.img",
+                      ("b", "enter", "end"): "L" * 60 + "...", ("b", "enter", "pgdn", "down", "up"): "disk 19.img",
+                      ("b", "enter", "end", "next"): "The SD card itself", ("b", "enter", "esc"): "beta",
+                      ("b", "enter", "d", "d", "f5"): "The SD card itself",
+                      ("a", "enter", "down"): "The SD card itself", ("up", "up"): "Alpha"}.items():
+        s = screen(disk, *keys)
+        expect(selected(s) == sel, f"menu {keys}: {selected(s)}")
+    for keys, core, img in ((("b", "enter", "down", "down", "enter"), "beta.T20", "images/pc/disk 01.img"),
+                            (("b", "enter", "enter"), "beta.T20", ""), (("g", "enter"), "gamma.t20", "")):
+        s = screen(disk, *keys)
+        expect(f"LAUNCH [cores/{core}] [{img}]\n" in s and "file is damaged" in s, f"menu {keys}: {s}")
+        expect(selected(s) in (core[:-4], img[10:] or "The SD card itself"), f"menu {keys}: back at {selected(s)}")
+    expect("not a core" in screen(disk, "p", "enter"), "a bad core")
+    expect("images/zx/" in screen(disk, "a", "enter"), "no folder")
+
     def damaged(i):
         r = random.Random(i)
         b = bytearray(image)
@@ -109,6 +163,8 @@ with tempfile.TemporaryDirectory() as d:
         p = f"{d}/bad{i}"
         open(p, "wb").write(b)
         code, said, _, err = find(p, r.choice(list(files)), f"bad{i}")
+        r2 = subprocess.run([menu, p, "enter", "down", "enter", "b", "enter", "end", "enter"], capture_output=True, text=True)
+        expect(r2.returncode == 0, f"menu, damage {i}: {r2.stdout[-100:]} {r2.stderr[:500]}")
         os.remove(p)
         expect(code == 0, f"damage {i}: {err}")
         return said[0] if said else None

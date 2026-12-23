@@ -19,6 +19,7 @@
 #include "usb_ftdi.h"
 #include "drive.h"
 #include "core_load.h"
+#include "menu.h"
 
 #define OP_START  0xA5
 #define OP_STATUS 0xA6
@@ -154,6 +155,14 @@ void ops_service(void)
         case OPS_CORE_SD:
             r = drive_active() ? -1 : core_launch_sd(s_arg, s_args[0], s_args[1], s_args[2], &v);
             break;
+        case OPS_MENU_KEY:
+            if (s_arg) {
+                r = menu_key(s_arg);
+            } else if (!menu_on() && !drive_active()) {
+                menu_listen();
+            }
+            v = menu_on();
+            break;
         case OPS_CORE_FILE: {
             const char *core = (const char *)s_payload, *image = core + strlen(core) + 1;
             r = drive_active() ? -1 : core_launch_file(core, image, s_arg, s_args[0], &v);
@@ -196,6 +205,7 @@ int ops_vendor_request(uint8_t req, bool dir_in, uint8_t **data, uint32_t *len)
                 case OPS_SD_READ:
                 case OPS_SLOT_ERASE:
                 case OPS_CORE_BEGIN:
+                case OPS_MENU_KEY:
                     if (*len != 5) {
                         return -1;
                     }

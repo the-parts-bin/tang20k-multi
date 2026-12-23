@@ -42,6 +42,13 @@ int xf_mount(xf_t *x, xf_read_t read);
 /* "dir/name" from the root, UTF-8. Case matters only outside ASCII. */
 int xf_open(xf_t *x, const char *path, xf_file_t *f);
 
+/* Every visible file and directory in the directory path; stops when fn
+ * returns nonzero, and returns that. Names longer than XF_NAME_MAX bytes are
+ * left out. */
+#define XF_NAME_MAX 100
+typedef int (*xf_list_t)(void *ctx, const char *name, uint64_t size, bool dir);
+int xf_list(xf_t *x, const char *path, xf_list_t fn, void *ctx);
+
 /* The whole file; buf has room for max bytes, whole sectors are written. */
 int xf_load(xf_t *x, const xf_file_t *f, uint8_t *buf, uint32_t max);
 

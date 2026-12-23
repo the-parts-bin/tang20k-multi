@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Packs a core's bitstream for the SD card: mkcore.py CORE.fs OUT.t20 [--name NAME] [--attn]
+"""Packs a core's bitstream for the SD card: mkcore.py CORE.fs OUT.t20 [--name NAME] [--attn] [--images FOLDER]
 
 The bytes the BL616 shifts into the FPGA (as tools/fs2slot.py makes them), the
 launch parameters set to 0, packed with LZMA for the decoder in
 firmware/src/core_image.c, after a header that says how to patch the
 parameters in (docs/launch.md; the layout is core_hdr_t's). --attn: the core
-passes button S2 on to the BL616 at pin 86.
+passes button S2 on to the BL616 at pin 86. --images: the menu
+offers the images in images/FOLDER for it (default: images/NAME).
 """
 import argparse
 import lzma
@@ -35,7 +36,7 @@ def raw(bs):
     return idcode, data, checksum
 
 
-def pack(path, name, attn):
+def pack(path, name, attn, images=""):
     bs = lp.Bitstream(path)
     lp.check(bs, path)
     bs.put(0)
@@ -59,7 +60,7 @@ def pack(path, name, attn):
     hdr = struct.pack("<4sHHIIIIIIIII24s", b"T20C", 1, HDR, idcode, len(data), len(packed), zlib.crc32(data),
                       zlib.crc32(packed), checksum, starts[bs.sum_at] + 6, 1 | attn << 1,
                       int(bs.lines[bs.sum_at], 2) & 0xFFFF, name.encode()[:23])
-    out = (hdr + table).ljust(HDR, b"\0") + packed
+    out = (hdr + table + images.encode()[:23]).ljust(HDR, b"\0") + packed
     if len(out) > ROOM:
         sys.exit(f"{path}: {len(out)} bytes packed, more than the BL616's {ROOM}")
     return out
@@ -71,8 +72,9 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--name")
     ap.add_argument("--attn", action="store_true")
+    ap.add_argument("--images", default="")
     a = ap.parse_args()
-    out = pack(a.fs, a.name or os.path.basename(a.fs).split(".")[0], a.attn)
+    out = pack(a.fs, a.name or os.path.basename(a.fs).split(".")[0], a.attn, a.images)
     open(a.out, "wb").write(out)
     print(f"{a.out}: {len(out)} bytes, {len(out) * 100 // ROOM}% of the BL616's room")
 

@@ -5,6 +5,7 @@
 #include "clockgen.h"
 #include "core_load.h"
 #include "exfat.h"
+#include "menu.h"
 #include "gowin_jtag.h"
 #include "ops.h"
 #include "ring.h"
@@ -13,6 +14,7 @@
 
 #define PIN_ATTN    0
 #define ATTN_US     1000000u
+#define ATTN_UP_US  50000u
 #define HOLD_US     5000000u
 #define SD_HZ       12000000u
 
@@ -23,8 +25,11 @@ static uint32_t s_len;  /* the file's */
 static uint32_t s_have; /* its bytes so far, in order */
 static uint64_t s_last; /* when the host last sent some */
 
+static bool s_touched; /* the FPGA has lost what it had */
+
 static bool s_armed;
 static uint64_t s_low_since; /* 0: high */
+static uint64_t s_high_since; /* released after long enough; 0: not */
 
 extern void app_kick_watchdog(void);
 
@@ -38,6 +43,7 @@ bool core_held(void)
 static void hold(uint32_t len)
 {
     s_held = true;
+    menu_buf_taken();
     s_len = len;
     s_have = 0;
     s_last = bflb_mtimer_get_time_us();
@@ -91,7 +97,7 @@ static int shift(void *ctx, uint8_t *data, uint32_t len)
 static void attn_arm(void)
 {
     bflb_gpio_init(bflb_device_get_by_name("gpio"), PIN_ATTN, GPIO_INPUT | GPIO_PULLUP | GPIO_SMT_EN);
-    s_low_since = 0;
+    s_low_since = s_high_since = 0;
     s_armed = true;
 }
 
@@ -117,6 +123,7 @@ static int launch(uint32_t base, uint32_t sectors, uint32_t *status)
     }
 
     clockgen_release_clk2(); /* it shares the SD card's clock net */
+    s_touched = true;
     r = gowin_sram_begin(h->idcode);
     if (r) {
         return r;
@@ -144,6 +151,11 @@ int core_launch(uint32_t base, uint32_t sectors, uint32_t *status)
 /* --- From the SD card ------------------------------------------------------- */
 
 static xf_t s_xf;
+
+xf_t *core_xf(void)
+{
+    return &s_xf;
+}
 
 static int card_read(uint32_t lba, uint8_t *buf, uint32_t count)
 {
@@ -188,7 +200,14 @@ static int from_card(const char *core, const char *image, uint32_t lba, uint32_t
                      uint32_t sectors, uint32_t *status)
 {
     hold(CORE_BUF_SIZE); /* the buffer is whole sectors */
-    int r = ops_enter_bridge(status);
+    bool menu = menu_on(); /* its core is a bridge, too */
+    int r = 0;
+    s_touched = !menu;
+    if (menu) {
+        clockgen_release_clk2();
+    } else {
+        r = ops_enter_bridge(status);
+    }
     if (r == 0) {
         sd_link_open();
         r = sd_init(SD_HZ);
@@ -208,7 +227,7 @@ static int from_card(const char *core, const char *image, uint32_t lba, uint32_t
         r = launch(base, sectors, status);
     }
     let_go();
-    if (r) {
+    if (r && s_touched) {
         gowin_reload(); /* not the bridge, nor half a core */
     }
     return r;
@@ -243,10 +262,18 @@ void core_service(uint64_t now)
         return;
     }
     if (GPIO_IN_REG >> PIN_ATTN & 1) {
-        s_low_since = 0;
-    } else if (!s_low_since) {
-        s_low_since = now;
-    } else if (now - s_low_since >= ATTN_US) {
-        gowin_reload(); /* (which disarms) */
+        /* Only once it is released: S2 is on one of the FPGA's MODE pins, and
+         * while it is held the FPGA doesn't load its flash */
+        if (s_low_since && !s_high_since) {
+            s_high_since = now - s_low_since >= ATTN_US ? now : 0;
+            s_low_since = s_high_since ? s_low_since : 0;
+        } else if (s_high_since && now - s_high_since >= ATTN_UP_US) {
+            gowin_reload(); /* (which disarms) */
+        }
+    } else {
+        s_high_since = 0;
+        if (!s_low_since) {
+            s_low_since = now;
+        }
     }
 }

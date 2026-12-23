@@ -33,10 +33,12 @@ The bitstream must not be compressed by Gowin (`-bit_compress`).
 
 Button S2 is on the FPGA, so the core passes it on: `attn_n`, pin 86, goes to
 the BL616's GPIO0, and is low while S2 is held, else not driven (`1'bz`, pull-up
-in the `.cst`). After a second of that the BL616 has the FPGA configure itself
-from its SPI flash, where the menu is. It only watches the pin after it has
-launched a core whose file says that it does this (`mkcore.py --attn`), and
-until the SD bridge is loaded or a debugger drives the JTAG pins.
+in the `.cst`). When S2 is let go of after a second or more, the BL616 has the
+FPGA configure itself from its SPI flash, where the menu is. (Not while it is
+held: S2 is on one of the pins that tell the FPGA where to load from.) The BL616
+only watches the pin after it has launched a core whose file says that it does
+this (`mkcore.py --attn`), and until the SD bridge is loaded or a debugger drives
+the JTAG pins.
 
 ## The core's file
 

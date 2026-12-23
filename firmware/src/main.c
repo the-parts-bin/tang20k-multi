@@ -12,6 +12,7 @@
 #include "ops.h"
 #include "drive.h"
 #include "core_load.h"
+#include "menu.h"
 
 #define WDG_TIMEOUT_MS 2000
 
@@ -57,6 +58,7 @@ int main(void)
     usb_ftdi_init();
 
     s_wdg = wdg_start();
+    menu_listen();
 
     for (;;) {
         uint64_t now = bflb_mtimer_get_time_us();
@@ -75,6 +77,7 @@ int main(void)
         ops_service();
         drive_service();
         core_service(bflb_mtimer_get_time_us());
+        menu_service(bflb_mtimer_get_time_us());
 
         if (s_reboot_req) {
             if (!reboot_at) {

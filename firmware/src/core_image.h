@@ -31,6 +31,7 @@ typedef struct {
     uint32_t sum;          /* what is there, all parameters 0 */
     char name[24];
     core_patch_t patch[64];
+    char images[24]; /* the folder of its images, "images/" before it; "" in older files */
 } core_hdr_t;
 
 #define CORE_FLAG_LAUNCH 1u /* has launch parameters */

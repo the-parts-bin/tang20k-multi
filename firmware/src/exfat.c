@@ -183,8 +183,9 @@ static void compare(find_t *d, uint32_t unit)
 }
 
 /* One directory entry: 1 if it completes the one looked for. */
-static int entry(find_t *d, const uint8_t *e)
+static int entry(void *ctx, const uint8_t *e)
 {
+    find_t *d = ctx;
     if (e[0] == 0x85) {
         d->left = e[1];
         d->want_sum = le16(e + 2);
@@ -219,9 +220,10 @@ static int entry(find_t *d, const uint8_t *e)
            d->sum == d->want_sum;
 }
 
-static int find(xf_t *x, const xf_file_t *dir, const uint8_t *name, const uint8_t *end, xf_file_t *f)
+/* Every entry of a directory to fn, until it returns nonzero (that is the
+ * result, too) or there are no more (0). */
+static int walk(xf_t *x, const xf_file_t *dir, int (*fn)(void *ctx, const uint8_t *e), void *ctx)
 {
-    find_t d = { .name = name, .name_end = end };
     uint32_t c = dir->first;
     uint32_t left = (uint32_t)(dir->size / 512); /* also ends a chain that is a loop */
 
@@ -236,11 +238,11 @@ static int find(xf_t *x, const xf_file_t *dir, const uint8_t *name, const uint8_
             }
             for (int i = 0; i < 512; i += 32) {
                 if (x->sec[i] == 0) {
-                    return XF_ERR_NOT_FOUND; /* nothing after this */
+                    return 0; /* nothing after this */
                 }
-                if (entry(&d, x->sec + i)) {
-                    *f = d.f;
-                    return 0;
+                r = fn(ctx, x->sec + i);
+                if (r) {
+                    return r;
                 }
             }
         }
@@ -249,10 +251,11 @@ static int find(xf_t *x, const xf_file_t *dir, const uint8_t *name, const uint8_
             return r;
         }
     }
-    return XF_ERR_NOT_FOUND;
+    return 0;
 }
 
-int xf_open(xf_t *x, const char *path, xf_file_t *f)
+/* What path names, a directory or a file. */
+static int lookup(xf_t *x, const char *path, xf_file_t *f)
 {
     const uint8_t *p = (const uint8_t *)path;
     *f = (xf_file_t){ .first = x->root, .size = MAX_DIR, .dir = true, .chained = true };
@@ -273,14 +276,111 @@ int xf_open(xf_t *x, const char *path, xf_file_t *f)
         if (f->size > MAX_DIR) {
             return XF_ERR_DAMAGED;
         }
-        xf_file_t in = *f;
-        int r = find(x, &in, p, end, f);
-        if (r) {
-            return r;
+        find_t d = { .name = p, .name_end = end };
+        int r = walk(x, f, entry, &d);
+        if (r != 1) {
+            return r ? r : XF_ERR_NOT_FOUND;
         }
+        *f = d.f;
         p = end;
     }
-    return f->dir ? XF_ERR_NAME : 0;
+    return 0;
+}
+
+int xf_open(xf_t *x, const char *path, xf_file_t *f)
+{
+    int r = lookup(x, path, f);
+    return r ? r : f->dir ? XF_ERR_NAME : 0;
+}
+
+typedef struct {
+    uint32_t left, units, high; /* high: the first half of a surrogate pair */
+    uint16_t sum, want_sum;
+    bool dir, hidden, stream;
+    uint64_t size;
+    uint32_t len;
+    char name[XF_NAME_MAX + 1];
+    xf_list_t fn;
+    void *ctx;
+} list_t;
+
+static void utf8(list_t *l, uint32_t c)
+{
+    uint8_t b[4];
+    uint32_t n = 0;
+    if (c >> 10 == 0xD800 >> 10) {
+        l->high = c;
+        return;
+    }
+    if (c >> 10 == 0xDC00 >> 10 && l->high) {
+        c = 0x10000 + ((l->high & 0x3FF) << 10 | (c & 0x3FF));
+    }
+    l->high = 0;
+    if (c < 0x80) {
+        b[n++] = c;
+    } else {
+        int more = c < 0x800 ? 1 : c < 0x10000 ? 2 : 3;
+        b[n++] = (0xF00 >> more & 0xFF) | c >> 6 * more;
+        while (more--) {
+            b[n++] = 0x80 | (c >> 6 * more & 0x3F);
+        }
+    }
+    if (l->len + n > XF_NAME_MAX) {
+        l->len = XF_NAME_MAX + 1; /* too long: not listed */
+        return;
+    }
+    memcpy(l->name + l->len, b, n);
+    l->len += n;
+}
+
+static int list_entry(void *ctx, const uint8_t *e)
+{
+    list_t *l = ctx;
+    if (e[0] == 0x85) {
+        l->left = e[1];
+        l->want_sum = le16(e + 2);
+        l->sum = sum_entry(0, e, true);
+        l->dir = e[4] & 0x10;
+        l->hidden = e[4] & 0x06; /* or a system file */
+        l->stream = false;
+        l->units = l->len = l->high = 0;
+        return 0;
+    }
+    if (!l->left || (e[0] & 0xC0) != 0xC0) {
+        l->left = 0;
+        return 0;
+    }
+    l->sum = sum_entry(l->sum, e, false);
+    l->left--;
+    if (e[0] == 0xC0 && !l->stream) {
+        l->stream = true;
+        l->units = e[3];
+        l->size = le64(e + 24);
+    } else if (e[0] == 0xC1) {
+        for (int i = 0; i < 15 && l->units; i++, l->units--) {
+            utf8(l, le16(e + 2 + 2 * i));
+        }
+    }
+    if (l->left || !l->stream || l->units || l->hidden || !l->len || l->len > XF_NAME_MAX ||
+        l->sum != l->want_sum) {
+        return 0;
+    }
+    l->name[l->len] = 0;
+    return l->fn(l->ctx, l->name, l->size, l->dir);
+}
+
+int xf_list(xf_t *x, const char *path, xf_list_t fn, void *ctx)
+{
+    xf_file_t f;
+    int r = lookup(x, path, &f);
+    if (r) {
+        return r;
+    }
+    if (!f.dir) {
+        return XF_ERR_NAME;
+    }
+    list_t l = { .fn = fn, .ctx = ctx };
+    return walk(x, &f, list_entry, &l);
 }
 
 /* --- Files ----------------------------------------------------------------- */

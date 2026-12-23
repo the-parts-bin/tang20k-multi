@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive the firmware's long-running operations (vendor requests 0xA5..0xA7).
 
-  tang20k_ops.py upload cores/ui/sdbridge.slot   write the bridge slot (BL616 flash 0x210000)
+  tang20k_ops.py upload cores/sdbridge/sdbridge.slot   write the bridge slot (BL616 flash 0x210000)
   tang20k_ops.py load                                  load the slot into FPGA SRAM
   tang20k_ops.py reload                                FPGA reconfigures from its own SPI flash
   tang20k_ops.py launch CORE.t20 [--image LBA,SECTORS] load a core (tools/mkcore.py) into FPGA SRAM; its disk is the
@@ -9,6 +9,8 @@
   tang20k_ops.py launch-sd LBA,BYTES [--image ...]     the same, the core's file on the card itself, at LBA
   tang20k_ops.py launch-file PATH [--image ...]        the same, by its name on the card's exFAT partition
                                                        (cores/pcxt.t20); here the image can be a name, too
+  tang20k_ops.py key KEY...                            keys for the menu: up down pgup pgdn home end enter esc
+                                                       f5 next, or a letter; without any, look whether it is there
   tang20k_ops.py idcode
   tang20k_ops.py sd-init [MHZ]                         needs the bridge loaded; data clock (default 10)
   tang20k_ops.py sd-read LBA [--out FILE]              read one 512-byte sector
@@ -30,7 +32,8 @@ DRIVE_VID, DRIVE_PID = 0x1209, 0x0001  # drive mode
 OP_START, OP_STATUS, OP_DATA = 0xA5, 0xA6, 0xA7
 CHUNK = 3584  # (Linux takes 4096 bytes at most in a control transfer, arguments included)
 OPS = {"load": 1, "reload": 2, "sd-init": 3, "sd-read": 4, "sd-close": 5, "erase": 6, "write": 7, "idcode": 8,
-       "drive": 9, "undrive": 10, "sd-write": 11, "core-begin": 12, "core-write": 13, "core-launch": 14, "launch-sd": 15, "launch-file": 16}
+       "drive": 9, "undrive": 10, "sd-write": 11, "core-begin": 12, "core-write": 13, "core-launch": 14, "launch-sd": 15, "launch-file": 16, "key": 17}
+KEYS = ["up", "down", "pgup", "pgdn", "home", "end", "enter", "esc", "f5", "next"]
 ERR = {
     -1: "error / flash read", -2: "no bitstream slot", -3: "slot CRC mismatch", -4: "FPGA IDCODE mismatch",
     -5: "FPGA timeout", -6: "FPGA not DONE",
@@ -88,8 +91,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["upload", "load", "reload", "idcode", "sd-init", "sd-read", "mbr", "sd-close",
                                     "drive", "undrive", "write-test", "launch", "launch-sd",
-                                    "launch-file"])
+                                    "launch-file", "key"])
     ap.add_argument("arg", nargs="?")
+    ap.add_argument("more", nargs="*", help=argparse.SUPPRESS)
     ap.add_argument("--out")
     ap.add_argument("--count", type=int, default=1, help="write-test: sectors per write (1..7, >1 = multi-block)")
     ap.add_argument("--rw", action="store_true", help="drive: make the drive writable (default read-only)")
@@ -145,6 +149,17 @@ def main():
             sys.exit(f"{image if s['value'] else a.arg}: {ERR[s['result']]}")
         check(s, "launch")
         print(f"launched in {time.time() - t:.2f}s, status register {s['value']:#010x}")
+    elif a.cmd == "key":
+        for k in [a.arg, *a.more] if a.arg else []:
+            if k not in KEYS and len(k) != 1:
+                sys.exit(f"no key {k}")
+            s = run(d, OPS["key"], struct.pack("<I", KEYS.index(k) + 1 if k in KEYS else ord(k)), 40)
+            if s["result"]:
+                sys.exit("the menu isn't there")
+        if not a.arg:
+            run(d, OPS["key"], bytes(4))
+            time.sleep(0.5)
+            print("the menu is" + ("" if run(d, OPS["key"], bytes(4))["value"] else " not") + " there")
     elif a.cmd == "reload":
         check(run(d, OPS["reload"]), "reload")
         print("FPGA reloading from its SPI flash")

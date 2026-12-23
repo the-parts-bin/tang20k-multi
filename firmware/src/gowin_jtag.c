@@ -11,6 +11,7 @@
 #include "bflb_clock.h"
 #include "board_pins.h"
 #include "core_load.h"
+#include "menu.h"
 #include "gowin_jtag.h"
 #include "mpsse.h"
 
@@ -221,6 +222,7 @@ static int fail(int r)
 int gowin_sram_begin(uint32_t idcode)
 {
     attn_disarm();
+    menu_stop();
     jtag_begin();
     if ((read_reg32(READ_IDCODE) & 0x0fffffff) != (idcode & 0x0fffffff)) {
         return fail(GOWIN_ERR_IDCODE);
@@ -350,4 +352,5 @@ void gowin_reload(void)
     send_command(RELOAD);
     send_command(NOOP);
     jtag_end();
+    menu_listen();
 }

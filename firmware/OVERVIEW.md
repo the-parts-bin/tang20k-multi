@@ -94,7 +94,7 @@ Gowin IDE (set `GOWIN_HOME`; see [tools/gw_sh.sh](tools/gw_sh.sh)).
 
 ```sh
 make -C firmware                 # firmware/build/build_out/tang20k_bl616_bl616.bin
-cores/ui/build.sh           # cores/ui/sdbridge.slot (optional, for drive mode)
+cores/sdbridge/build.sh           # cores/sdbridge/sdbridge.slot (optional, for drive mode)
 ```
 
 ### Flash
@@ -159,7 +159,7 @@ FPGA's SPI flash.
 | Path | Contents |
 |---|---|
 | [firmware/](firmware/) | BL616 firmware (Bouffalo SDK + CherryUSB, bare metal) |
-| [cores/ui/](cores/ui/) | SD pass-through bitstream for drive mode (Gowin GW2AR-18) |
+| [cores/sdbridge/](cores/sdbridge/) | SD pass-through bitstream for drive mode (Gowin GW2AR-18) |
 | [tools/](tools/) | flashing, clock and drive-mode tools, `.fs` → slot converter, udev rules |
 | [tests/](tests/) | hardware probes for the FT2232 emulation (purge, desync, overflow, …) |
 | [analysis/](analysis/) | notes and scripts from reverse-engineering the stock firmware |

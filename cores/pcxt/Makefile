@@ -36,7 +36,7 @@ bitstream:
 core: build/pcxt.t20
 build/pcxt.t20: impl/pnr/pcxt.fs ../../tools/mkcore.py
 	mkdir -p build
-	../../tools/mkcore.py impl/pnr/pcxt.fs $@ --name pcxt --attn
+	../../tools/mkcore.py impl/pnr/pcxt.fs $@ --name pcxt --attn --images pc
 
 disk:
 	$(MAKE) -C tools/dosimg

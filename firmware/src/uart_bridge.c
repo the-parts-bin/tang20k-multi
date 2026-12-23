@@ -17,6 +17,7 @@
 #include "usb_ftdi.h"
 #include "uart_bridge.h"
 #include "console.h"
+#include "menu.h"
 
 #define RX_RING 8192
 
@@ -27,6 +28,8 @@ static volatile uint8_t s_mode = BRIDGE_MODE_UART;
 static volatile uint32_t s_overruns;
 static bool s_esc;
 static uint32_t s_line_seq;
+static volatile uint32_t s_borrowed; /* the borrower's baud rate, or 0 */
+static bool s_drop;
 
 static void apply_line(void)
 {
@@ -40,6 +43,12 @@ static void apply_line(void)
                     : g_uart_line.stop_bits == 2 ? UART_STOP_BITS_2
                                                   : UART_STOP_BITS_1;
     cfg.parity = g_uart_line.parity <= 4 ? g_uart_line.parity : UART_PARITY_NONE;
+    if (s_borrowed) {
+        cfg.baudrate = s_borrowed;
+        cfg.data_bits = UART_DATA_BITS_8;
+        cfg.stop_bits = UART_STOP_BITS_1;
+        cfg.parity = UART_PARITY_NONE;
+    }
     cfg.direction = UART_DIRECTION_TXRX;
     cfg.flow_ctrl = UART_FLOWCTRL_NONE;
     cfg.bit_order = UART_LSB_FIRST;
@@ -62,7 +71,7 @@ static void uart_isr(int irq, void *arg)
 
     while (getreg32(base + UART_FIFO_CONFIG_1_OFFSET) & UART_RX_FIFO_CNT_MASK) {
         uint8_t c = getreg8(base + UART_FIFO_RDATA_OFFSET);
-        if (s_mode == BRIDGE_MODE_UART) {
+        if (s_mode == BRIDGE_MODE_UART || s_borrowed) {
             if (ring_free(&rx_ring)) {
                 ring_put(&rx_ring, c);
             } else {
@@ -95,7 +104,7 @@ uint8_t uart_bridge_mode(void)
 void uart_bridge_set_mode(uint8_t mode)
 {
     s_mode = mode;
-    if (mode != BRIDGE_MODE_UART) {
+    if (mode != BRIDGE_MODE_UART && !s_borrowed) {
         ring_clear(&rx_ring);
     }
 }
@@ -105,13 +114,49 @@ static uint32_t uart_tx_space(void)
     return (getreg32(uart1->reg_base + UART_FIFO_CONFIG_1_OFFSET) & UART_TX_FIFO_CNT_MASK) >> UART_TX_FIFO_CNT_SHIFT;
 }
 
+static void set_borrowed(uint32_t baud)
+{
+    if (baud != s_borrowed) {
+        s_borrowed = baud;
+        s_line_seq = g_uart_line.change_seq;
+        apply_line();
+    }
+    ring_clear(&rx_ring);
+}
+
+void uart_bridge_borrow(uint32_t baud, bool drop)
+{
+    s_drop = drop;
+    set_borrowed(baud);
+}
+
+void uart_bridge_return(void)
+{
+    set_borrowed(0);
+}
+
+uint32_t uart_borrowed_read(uint8_t *d, uint32_t n)
+{
+    return ring_read(&rx_ring, d, n);
+}
+
+uint32_t uart_borrowed_write(const uint8_t *d, uint32_t n)
+{
+    uint32_t space = uart_tx_space();
+    n = n < space ? n : space;
+    for (uint32_t i = 0; i < n; i++) {
+        putreg8(d[i], uart1->reg_base + UART_FIFO_WDATA_OFFSET);
+    }
+    return n;
+}
+
 void uart_bridge_service(bool restarted)
 {
     ftdi_port_t *p = &g_port[PORT_B];
     const uint8_t *in;
     uint32_t n;
 
-    if (s_line_seq != g_uart_line.change_seq) {
+    if (!s_borrowed && s_line_seq != g_uart_line.change_seq) {
         s_line_seq = g_uart_line.change_seq;
         apply_line();
     }
@@ -120,7 +165,7 @@ void uart_bridge_service(bool restarted)
     }
 
     /* UART -> host */
-    if (s_mode == BRIDGE_MODE_UART) {
+    if (s_mode == BRIDGE_MODE_UART && !s_borrowed) {
         uint8_t tmp[64];
         while ((n = ring_free(&p->tx)) > 0 && ring_used(&rx_ring)) {
             if (n > sizeof(tmp)) {
@@ -159,6 +204,15 @@ void uart_bridge_service(bool restarted)
 
         if (s_mode != BRIDGE_MODE_UART) {
             port_rx_consume(p, n); /* "spi" mode: discarded like the stock firmware */
+            continue;
+        }
+
+        if (s_borrowed) {
+            if (!s_drop) {
+                return;
+            }
+            menu_host(in, n);
+            port_rx_consume(p, n);
             continue;
         }
 

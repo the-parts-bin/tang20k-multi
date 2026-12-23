@@ -20,6 +20,7 @@ enum {
     OPS_CORE_SD = 15,    /* u32 core file's lba, u32 length, then as CORE_LAUNCH */
     OPS_CORE_FILE = 16,  /* as CORE_LAUNCH, then the core file's name and the image's
                           * (or none), each with its 0 */
+    OPS_MENU_KEY = 17,   /* u32: a key for the menu (menu_ui.h); 0: look whether it is there */
 };
 
 void ops_service(void);

@@ -9,6 +9,7 @@
  * (not connected; values are latched and read back).
  */
 #include <stdbool.h>
+#include "menu.h"
 #include "bflb_gpio.h"
 #include "bflb_clock.h"
 #include "board_pins.h"
@@ -143,6 +144,9 @@ void mpsse_reset(void)
     s.loopback = false;
     /* MPSSE switched off (bitmode reset) or USB reset: let go of the pins */
     if (g_port[PORT_A].bitmode != 0x02) {
+        if ((s.low_dir & 0x0b) && !menu_on()) {
+            menu_listen(); /* it may have loaded the menu's core */
+        }
         mpsse_release_pins();
     }
 }
