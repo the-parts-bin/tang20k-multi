@@ -1,0 +1,9 @@
+@ECHO OFF
+PROMPT $P$G
+PATH C:\
+SET BLASTER=A220 I7 D1 T3
+IF "%CONFIG%"=="3" GOTO DONE
+CTMOUSE /S1
+:DONE
+ECHO.
+ECHO Games are in C:\GAMES. MEM shows the free memory.

@@ -1,0 +1,70 @@
+# Tang Nano 20K BL616 flash layout (4 MB). Same boot2/table/app positions as
+# Sipeed's stock layout, so either firmware's app can sit at 0x10000.
+[pt_table]
+address0 = 0xE000
+address1 = 0xF000
+version = 2
+
+[[pt_entry]]
+type = 16
+name = "Boot2"
+device = 0
+address0 = 0
+size0 = 0xE000
+address1 = 0
+size1 = 0
+len = 0
+header = 1
+security = 1
+
+[[pt_entry]]
+type = 0
+name = "FW"
+device = 0
+address0 = 0x10000
+size0 = 0xF0000
+# second slot for OTA-style updates (unused so far)
+address1 = 0x100000
+size1 = 0xF0000
+len = 0
+header = 1
+security = 1
+
+# 0x200000: clock settings saved by the stock firmware (imported, never written)
+[[pt_entry]]
+type = 3
+name = "stkclk"
+device = 0
+address0 = 0x200000
+size0 = 0x1000
+address1 = 0
+size1 = 0
+len = 0
+header = 0
+security = 0
+
+# 0x201000: this firmware's saved clock settings
+[[pt_entry]]
+type = 4
+name = "config"
+device = 0
+address0 = 0x201000
+size0 = 0xF000
+address1 = 0
+size1 = 0
+len = 0
+header = 0
+security = 0
+
+# 0x210000: FPGA bitstream slot (SD bridge), see tools/fs2slot.py
+[[pt_entry]]
+type = 5
+name = "fpga"
+device = 0
+address0 = 0x210000
+size0 = 0x1F0000
+address1 = 0
+size1 = 0
+len = 0
+header = 0
+security = 0

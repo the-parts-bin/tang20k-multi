@@ -1,0 +1,38 @@
+# Fetched dependencies
+/third_party
+/.venv
+cache
+
+# Build outputs
+build/
+impl/
+obj*/
+/cores/*/sim/out/
+/cores/pcxt/tools/dosimg/out/
+/cores/pcxt/tools/remote/build*/
+/cores/pcxt/tools/remote/vcpkg_installed/
+/cores/ui/build.log
+*.slot
+*.gprj.user
+*.img
+/cores/pcat/ucode?.hex
+/cores/pcat/optab.hex
+__pycache__/
+*.pyc
+
+# Per-board or proprietary: flash dumps and what is derived from them
+/dump/
+/firmware/analysis/*.bin
+/firmware/analysis/*.elf
+/firmware/analysis/*.o
+/firmware/analysis/fw.dis
+/firmware/analysis/objdump.err
+/firmware/analysis/refs.txt
+/firmware/analysis/strings_xref.txt
+/firmware/analysis/func_targets.json
+/tools/bl616_eflash_cfg.ini
+
+# Local notes and manuals
+/cores/pcxt/local/
+/cores/pcat/docs/*.pdf
+.vscode/

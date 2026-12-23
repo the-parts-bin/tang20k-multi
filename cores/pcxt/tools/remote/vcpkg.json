@@ -1,0 +1,26 @@
+{
+  "name": "tang20k-remote",
+  "version-string": "1",
+  "dependencies": [
+    {
+      "name": "sdl3",
+      "default-features": false,
+      "features": [
+        "wayland",
+        "x11"
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": [
+        "avcodec",
+        "avformat",
+        "swscale",
+        "x264",
+        "gpl",
+        "zlib"
+      ]
+    }
+  ]
+}

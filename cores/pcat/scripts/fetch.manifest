@@ -1,0 +1,20 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/); the comments say what each is and how it is licensed.
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+#   name   file  <url>  <sha256>          single file, checked against its sha256
+#
+# Entries are fetched into cache/<name>/ (git) or cache/<name> (file).
+
+# jtopl (GPL-3.0): the OPL2 of the AdLib
+jtopl  git   https://github.com/jotego/jtopl.git  7ac0c819ad274e208206f2acccbbde80aa06ed1a  hdl
+
+# The Bochs legacy ROM BIOS (LGPL-2.1+), the system BIOS: the 64K build
+# (rombios.c, 32-bit init code but no SMP or ACPI tables) from Bochs' tree
+bios/BIOS-bochs-legacy file  https://raw.githubusercontent.com/bochs-emu/Bochs/78aea9e430f0e24fc19e365c8a6db889cf68cc02/bochs/bios/BIOS-bochs-legacy ea664bfc414327ee0eff5b62484804774ccf95ddebf87c1e982d3d63aceeef62
+
+# MartyPC (MIT) carries the Bochs VGABIOS (LGPL-2.1)
+martypc git   https://github.com/dbalsom/martypc.git  05c0d088e84ad6bbfac9b3f0d051e7eadefd9f44  install/media/roms/VGA

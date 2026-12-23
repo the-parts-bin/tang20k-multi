@@ -1,0 +1,25 @@
+# The FPGA's SPI flash (W25Q64, 8 MB): who has what. This is the only place
+# to change; then run tools/flashmap.py update, which writes the addresses the
+# RTL uses (rtl/launch/flash_map.svh). Makefiles ask tools/flashmap.py get.
+#
+# The menu's bitstream is at 0, where the FPGA looks at power-up. Cores
+# aren't kept here (they are loaded from the SD card), only ROMs of the
+# cores without the logic to load them from the card themselves. Addresses and
+# sizes are whole 64 KB blocks, so that writing one never erases another's.
+
+flash_size = 0x800000
+
+[ui]
+at = 0x000000
+size = 0x100000
+what = "the menu's bitstream (907,418 bytes uncompressed)"
+
+[pcxt_roms]
+at = 0x100000
+size = 0x020000
+what = "cores/pcxt: PCXTROM2, then 48 KB for C0000-CBFFF and 64 KB for F0000-FFFFF"
+
+[pcat_roms]
+at = 0x120000
+size = 0x020000
+what = "cores/pcat: PCATROM2, then 48 KB for C0000-CBFFF and 64 KB for F0000-FFFFF"

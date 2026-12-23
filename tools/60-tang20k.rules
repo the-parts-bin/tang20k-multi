@@ -1,0 +1,6 @@
+# Tang Nano 20K replacement BL616 firmware.
+# Install: sudo cp tools/60-tang20k.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules
+# Debugger mode (FT2232D identity) is usually covered by existing FTDI rules;
+# drive mode uses the pid.codes test ID and needs access for tang20k_ops.py undrive/status.
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0403", ATTR{idProduct}=="6010", MODE="0660", GROUP="plugdev", TAG+="uaccess"

@@ -1,0 +1,28 @@
+#ifndef TANG20K_USB_CONFIG_H
+#define TANG20K_USB_CONFIG_H
+
+#include "cherryusb_config_template.h"
+
+/* Only report errors; the SDK console UART pins are reused for I2C. */
+#undef CONFIG_USB_DBG_LEVEL
+#define CONFIG_USB_DBG_LEVEL USB_DBG_ERROR
+
+#undef CONFIG_USB_PRINTF_COLOR_ENABLE
+
+#undef CONFIG_USB_HS
+#define CONFIG_USB_HS
+
+#undef CONFIG_USBDEV_REQUEST_BUFFER_LEN
+#define CONFIG_USBDEV_REQUEST_BUFFER_LEN 4352
+
+/* drive mode: SCSI handled in the main loop, 8 sectors per transfer */
+#undef CONFIG_USBDEV_MSC_POLLING
+#define CONFIG_USBDEV_MSC_POLLING
+#undef CONFIG_USBDEV_MSC_MAX_BUFSIZE
+#define CONFIG_USBDEV_MSC_MAX_BUFSIZE 4096
+#undef CONFIG_USBDEV_MSC_MANUFACTURER_STRING
+#define CONFIG_USBDEV_MSC_MANUFACTURER_STRING "SIPEED"
+#undef CONFIG_USBDEV_MSC_PRODUCT_STRING
+#define CONFIG_USBDEV_MSC_PRODUCT_STRING "Tang20K SD card"
+
+#endif

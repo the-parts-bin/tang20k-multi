@@ -1,0 +1,3 @@
+.attribute arch, "rv32imafc_zicsr_zifencei_xtheadba_xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync_xtheadfmemidx_xtheadint"
+.section .text,"ax"
+.incbin "fw_a0000000.bin"

@@ -1,0 +1,9 @@
+@ECHO OFF
+PROMPT $P$G
+PATH C:\DOS;C:\
+SET BLASTER=A220 I7 D1 T3
+IF "%CONFIG%"=="PLAIN" GOTO DONE
+LH C:\CTMOUSE.EXE /S1
+:DONE
+ECHO.
+ECHO Games are in C:\GAMES. MEM /C shows where the memory went.

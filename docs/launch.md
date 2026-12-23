@@ -1,0 +1,79 @@
+# Launch parameters
+
+A core's disk image is a file on the SD card, in one piece. The core needs
+the file's first block and its size. The loader writes both into the bitstream
+as it loads it, so nothing has to be sent to the running core.
+
+## In the core
+
+[rtl/launch/launch_rom.sv](../rtl/launch/launch_rom.sv) holds 64 bits in four
+LUTs (ROM16), without block RAM:
+
+| Bits | Meaning |
+|---|---|
+| 31-0 | the image's first block on the card |
+| 59-32 | its size in 512-byte sectors |
+| 63 | valid; when 0, the disk is the whole card |
+
+`sd_card.sv` reads them once after reset, adds the first block to every
+request, reports the image's size as the disk's, and fails requests past its
+end without touching the card. An unpatched bitstream therefore behaves as
+before.
+
+A core's `.cst` must place the four LUTs, whose path depends on the core:
+
+    INS_LOC "sys/card/launch/r0" R20C20[0][A];
+    INS_LOC "sys/card/launch/r1" R20C20[0][B];
+    INS_LOC "sys/card/launch/r2" R20C20[1][A];
+    INS_LOC "sys/card/launch/r3" R20C20[1][B];
+
+The bitstream must not be compressed by Gowin (`-bit_compress`).
+
+## The way back
+
+Button S2 is on the FPGA, so the core passes it on: `attn_n`, pin 86, goes to
+the BL616's GPIO0, and is low while S2 is held, else not driven (`1'bz`, pull-up
+in the `.cst`). After a second of that the BL616 has the FPGA configure itself
+from its SPI flash, where the menu is. It only watches the pin after it has
+launched a core whose file says that it does this (`mkcore.py --attn`), and
+until the SD bridge is loaded or a debugger drives the JTAG pins.
+
+## The core's file
+
+`make core` (tools/mkcore.py) packs a bitstream as `.t20`: a 1 KB header with
+the patch table, checksums and name (`core_hdr_t` in
+[firmware/src/core_image.h](../firmware/src/core_image.h)), then the bitstream
+in LZMA with a 4 KB window. The BL616 holds the whole file in RAM, at most 400 KB,
+unpacks it once to check it before it touches the FPGA, and again into the FPGA
+with the parameters patched in.
+
+    tools/tang20k_ops.py launch CORE.t20 --image BASE,SECTORS
+    tools/tang20k_ops.py launch-file cores/pcxt.t20 --image images/dos.img
+    tools/tang20k_ops.py launch-sd LBA,BYTES --image BASE,SECTORS
+
+The last two have the BL616 read the core's file from the card as well: by name
+from the first exFAT partition ([firmware/src/exfat.c](../firmware/src/exfat.c),
+read only), or from where it is told. `launch-file` takes the image by name too;
+it must be in one piece, because all the core gets is where it starts and how
+long it is. While a core
+is being sent, the debugger port (JTAG) waits: its reply buffer is in use.
+
+`firmware/tests/host/test.py CORE.fs...` runs the firmware's unpacking and
+patching on a PC and compares the results with Gowin's file as
+`launchpatch.py` patches it. `firmware/tests/host/exfat.py` tests the exFAT reader against
+a filesystem that Linux wrote and against damaged ones.
+
+## In the bitstream
+
+Each bit is one bit of the bitstream, stored inverted, in configuration rows
+486-489 of 1342. Changing it changes two more things: its row's CRC
+(CRC-16/ARC, low byte first), and the 16-bit sum of all rows' data, near the
+end of the file and also sent by the JTAG loader. A CRC is linear, so each
+parameter bit always flips the same CRC bits, and a loader needs only a small
+table (`tools/launchpatch.py table`).
+
+    tools/launchpatch.py check CORE.fs
+    tools/launchpatch.py set CORE.fs OUT.fs BASE SECTORS
+
+`check` relies on markers in the unpatched LUTs: it fails if they aren't at the
+expected place or the router has reordered their inputs.

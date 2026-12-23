@@ -1,0 +1,15 @@
+MENU
+MENU   1  EMS, the mouse, drivers in upper memory (most games)
+MENU   2  No EMS: 128K of upper memory, the mouse (the most free memory)
+MENU   3  Plain: nothing loaded
+MENU
+MENUDEFAULT=1,5
+12?DOS=UMB
+12?DOSDATA=UMB
+FILES=20
+BUFFERS=10
+1?DEVICE=UMB.SYS
+2?DEVICE=UMB.SYS /E
+1?DEVICEHIGH=LTEMM.EXE /q
+12?SHELLHIGH=COMMAND.COM /P /E:512
+3?SHELL=COMMAND.COM /P /E:512

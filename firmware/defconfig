@@ -1,0 +1,13 @@
+CONFIG_CHERRYUSB          =y
+CONFIG_CHERRYUSB_DEVICE   =y
+CONFIG_CHERRYUSB_DEVICE_MSC =y
+
+CONFIG_VSNPRINTF_NANO     =y
+CONFIG_BFLB_LOG           =n
+
+# no Wi-Fi: its 64 KB of RAM are for cores (src/core_load.h)
+CONFIG_WRAM_LENGTH        =0x0
+
+# boot2 + partition table + app at 0x10000, all from the SDK
+CONFIG_APP_BUILD_TYPE_STD_APP =y
+CONFIG_OVERRIDE_PTFILE     ="partition_cfg_4M.toml"
