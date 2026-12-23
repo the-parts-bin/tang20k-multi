@@ -36,6 +36,7 @@ static uint32_t s_sel, s_first; /* the first one on the screen */
 
 static char s_core[XF_NAME_MAX + 1]; /* chosen; "": choosing it */
 static char s_folder[40];
+static uint32_t s_whole; /* 1: the list starts with the whole card */
 static char s_last_core[XF_NAME_MAX + 1], s_last_image[XF_NAME_MAX + 1];
 
 /* --- Drawing --------------------------------------------------------------- */
@@ -232,7 +233,7 @@ static int add(void *ctx, const char *name, uint64_t size, bool dir)
         return 0;
     }
     /* in order; the whole card stays first */
-    uint32_t lo = cores ? 0 : 1, hi = s_n;
+    uint32_t lo = s_whole, hi = s_n;
     while (lo < hi) {
         uint32_t m = (lo + hi) / 2;
         if (compare(s_list[m].name, name) < 0) {
@@ -257,7 +258,10 @@ static void read_list(void)
     s_n = s_sel = s_first = 0;
     s_more = false;
     status(C_BUSY, "Reading the SD card...");
-    if (!cores) {
+    if (cores) {
+        s_whole = 0;
+    }
+    if (s_whole) {
         strcpy(s_list[0].name, "The SD card itself");
         s_list[0].kb = 0;
         s_n = 1;
@@ -280,7 +284,7 @@ static void read_list(void)
     char b[COLS + 1];
     if (r) {
         show_error(r);
-    } else if (s_n == !cores) {
+    } else if (s_n == s_whole) {
         snprintf(b, sizeof(b), "No %s on the card: they go into %.30s/.",
                  cores ? "cores (.t20)" : "images", cores ? "cores" : s_folder);
         status(C_BUSY, b);
@@ -320,7 +324,7 @@ static void choose(void)
     if (s_core[0]) {
         path_of(core, sizeof(core), "cores", s_core);
         strcpy(s_last_image, s_list[s_sel].name);
-        if (s_sel) {
+        if (s_sel >= s_whole) {
             path_of(image, sizeof(image), s_folder, s_last_image);
         }
         status(C_BUSY, "Starting...");
@@ -358,6 +362,7 @@ static void choose(void)
         return;
     }
     strcpy(s_core, s_last_core);
+    s_whole = !(h->flags & CORE_FLAG_NEED_IMAGE);
     snprintf(s_folder, sizeof(s_folder), "images/%.23s", h->images[0] ? h->images : h->name);
     read_list();
 }

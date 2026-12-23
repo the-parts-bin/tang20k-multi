@@ -24,7 +24,9 @@
 // See https://github.com/nand2mario/usb_hid_host
 //
 
-module usb_hid_host (
+module usb_hid_host #(
+    parameter RPT_BYTES = 6         // m9b: of a report in rpt, at most 8
+) (
     input  usbclk,		            // 12MHz clock
     input  [1:0] usbrst_n,	        // reset, per port (m9b)
     inout  usb_dm0, usb_dp0,        // port 0's D- and D+
@@ -36,11 +38,11 @@ module usb_hid_host (
     output reg report_port,         // m9b: the port that report came from
     output [1:0] conerr,            // connection or protocol error, per port
 
-    // m9b: bytes 0-5 of the last report (of either port: copy them on the
+    // m9b: bytes 0-5 (RPT_BYTES) of the last report (of either port: copy them on the
     // report pulse), byte 0 in bits 7:0, held until the next one. Keyboard:
     // modifiers, reserved, keys 1-4. Mouse: buttons {middle, right, left},
     // dx, dy (signed). Gamepad: device specific.
-    output reg [47:0] rpt,
+    output reg [RPT_BYTES*8-1:0] rpt,
 
     // debug, per port {port 1, port 0}: {connected, oe, dm, dp, pc}
     output [27:0] dbg_ukp,
@@ -85,7 +87,7 @@ always @(posedge usbclk) begin : process_in_data
     else begin
         if(data_strobe && ~data_strobe_r) begin  // rising edge of ukp data strobe
             dat[rcvct] <= ukpdat;
-            if (typ_act != 0 && rcvct < 6)
+            if (typ_act != 0 && rcvct < RPT_BYTES)
                 rpt[rcvct*8 +: 8] <= ukpdat;
             rcvct <= rcvct + 1;
         end

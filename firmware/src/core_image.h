@@ -36,6 +36,7 @@ typedef struct {
 
 #define CORE_FLAG_LAUNCH 1u /* has launch parameters */
 #define CORE_FLAG_ATTN   2u /* pin 86 is button S2 */
+#define CORE_FLAG_NEED_IMAGE 4u /* the whole card is no use to it */
 
 enum {
     CORE_ERR_FORMAT = -21,

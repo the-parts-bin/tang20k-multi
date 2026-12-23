@@ -64,6 +64,14 @@ def fill(m):
     struct.pack_into("<I", hdr, 36, 2)
     put("cores/gamma.t20", hdr)
     put("cores/.hidden.t20", hdr)
+    struct.pack_into("<I", hdr, 36, 5)
+    struct.pack_into("<4s", hdr, 836, b"nes")
+    put("cores/ness.t20", hdr)
+    struct.pack_into("<4s", hdr, 836, b"none")
+    put("cores/nothing.t20", hdr)
+    os.makedirs(m + "/images/nes")
+    for x in "ab":
+        put(f"images/nes/{x}.nes", bytes(40976))
     os.makedirs(m + "/images/pc/more")
     for i in range(45):
         put(f"images/pc/disk {i:02d}.img", bytes(1024 * i))
@@ -114,9 +122,9 @@ with tempfile.TemporaryDirectory() as d:
             for k, q in enumerate((p, "/" + p.replace("cores", "CORES").replace("t20", "T20"))):
                 code, said, got, err = find(img, q, f"{img[-8]}{n}{k}")
                 expect(code == 0 and said[0] == 0 and got == b, f"{q}: {said} {err}")
-                at, whole = said[2] * 512, len(b) // 512 * 512
-                want = -33 if len(b) < 512 else -35 if p == "cores/frag" else 0
-                expect(said[1] == want and (want or raw[at:at + whole] == b[:whole]), f"{q}: extent {said}")
+                at, whole = said[2] * 512, (len(b) + 511) // 512
+                want = -33 if not b else -35 if p == "cores/frag" else 0
+                expect(said[1] == want and (want or (said[3] == whole and raw[at:at + len(b)] == b)), f"{q}: extent {said}")
         for p, want in {"cores/toobig": -34, "nope": -32, "cores": -36, "": -36, "cores/pcxt": -32,
                         "cores/pcxt.t200": -32, "cores/tiny/x": -32, "cores/filler 0007 with a long name.bin": -32,
                         "cores/filler 0299 with a long name.bin": 0}.items():
@@ -137,22 +145,27 @@ with tempfile.TemporaryDirectory() as d:
     expect(all("..." not in screen(disk, *k).splitlines()[29] for k in ([], ["b", "enter"])), "the hint is too long")
     shown = [l[2:60].strip(" >") for l in s.splitlines()[5:25] if l.strip()]
     want = sorted((p[6:-4] for p in files if p.count("/") == 1 and p.endswith(".t20")), key=str.lower)
-    want = sorted([*want, "Alpha", "beta", "gamma"], key=str.lower)
+    want = sorted([*want, "Alpha", "beta", "gamma", "ness", "nothing"], key=str.lower)
     expect([x.replace("?", "") for x in shown] == ["".join(c for c in w if c < "\x80") for w in want],
            f"cores: {shown} {want}")
     for keys, sel in {("b", "enter"): "The SD card itself", ("b", "enter", "down", "down"): "disk 01.img",
                       ("b", "enter", "end"): "L" * 60 + "...", ("b", "enter", "pgdn", "down", "up"): "disk 19.img",
                       ("b", "enter", "end", "next"): "The SD card itself", ("b", "enter", "esc"): "beta",
                       ("b", "enter", "d", "d", "f5"): "The SD card itself",
-                      ("a", "enter", "down"): "The SD card itself", ("up", "up"): "Alpha"}.items():
+                      ("a", "enter", "down"): "The SD card itself", ("up", "up"): "Alpha", ("n", "enter"): "a.nes",
+                      ("n", "enter", "end", "next"): "a.nes", ("n", "n", "enter"): None,
+                      ("n", "enter", "esc", "b", "enter"): "The SD card itself"}.items():
         s = screen(disk, *keys)
         expect(selected(s) == sel, f"menu {keys}: {selected(s)}")
     for keys, core, img in ((("b", "enter", "down", "down", "enter"), "beta.T20", "images/pc/disk 01.img"),
-                            (("b", "enter", "enter"), "beta.T20", ""), (("g", "enter"), "gamma.t20", "")):
+                            (("b", "enter", "enter"), "beta.T20", ""), (("g", "enter"), "gamma.t20", ""),
+                            (("n", "enter", "enter"), "ness.t20", "images/nes/a.nes"),
+                            (("n", "enter", "down", "enter"), "ness.t20", "images/nes/b.nes")):
         s = screen(disk, *keys)
         expect(f"LAUNCH [cores/{core}] [{img}]\n" in s and "file is damaged" in s, f"menu {keys}: {s}")
-        expect(selected(s) in (core[:-4], img[10:] or "The SD card itself"), f"menu {keys}: back at {selected(s)}")
+        expect(selected(s) in (core[:-4], img.split("/")[-1] or "The SD card itself"), f"menu {keys}: back at {selected(s)}")
     expect("not a core" in screen(disk, "p", "enter"), "a bad core")
+    expect("LAUNCH" not in screen(disk, "n", "n", "enter", "enter"), "a core that needs an image, without")
     expect("images/zx/" in screen(disk, "a", "enter"), "no folder")
 
     def damaged(i):

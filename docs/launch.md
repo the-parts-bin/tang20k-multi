@@ -12,7 +12,7 @@ LUTs (ROM16), without block RAM:
 | Bits | Meaning |
 |---|---|
 | 31-0 | the image's first block on the card |
-| 59-32 | its size in 512-byte sectors |
+| 59-32 | its size in 512-byte sectors, rounded up |
 | 63 | valid; when 0, the disk is the whole card |
 
 `sd_card.sv` reads them once after reset, adds the first block to every
@@ -47,7 +47,8 @@ the patch table, checksums and name (`core_hdr_t` in
 [firmware/src/core_image.h](../firmware/src/core_image.h)), then the bitstream
 in LZMA with a 4 KB window. The BL616 holds the whole file in RAM, at most 400 KB,
 unpacks it once to check it before it touches the FPGA, and again into the FPGA
-with the parameters patched in.
+with the parameters patched in. `mkcore.py --images` names the folder that
+the menu lists for the core; with `--need-image` it doesn't offer the whole card.
 
     tools/tang20k_ops.py launch CORE.t20 --image BASE,SECTORS
     tools/tang20k_ops.py launch-file cores/pcxt.t20 --image images/dos.img

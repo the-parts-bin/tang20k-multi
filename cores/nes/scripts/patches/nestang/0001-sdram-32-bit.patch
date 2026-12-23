@@ -1,0 +1,12 @@
+diff --git a/src/sdram_nes.v b/src/sdram_nes.v
+index 2df1e81..765c500 100644
+--- a/src/sdram_nes.v
++++ b/src/sdram_nes.v
+@@ -14,6 +14,7 @@
+ //
+ // For both Nano 20K (32-bit total 8MB) and Primer 25K (16-bit total 32MB)
+ 
++`define NANO     // the Tang Nano 20K: 32 bit wide SDRAM
+ import configPackage::*;
+ 
+ module sdram_nes #(

@@ -1,0 +1,12 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# NESTang (GPL-3.0), nand2mario's NES for the Tang boards, from Ludvig
+# Strigeus's fpganes and its MiSTer version: the machine, the cartridges'
+# mappers, the ROM file's parser and the SDRAM controller
+nestang git  https://github.com/nand2mario/nestang.git  5b24a710b176fc33575cb7a69d3afabad92f1f7d  src

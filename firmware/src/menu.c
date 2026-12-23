@@ -188,11 +188,16 @@ static void keyboard(int port, const uint8_t *r, uint64_t now)
     }
 }
 
-/* The usual low-speed pads: X and Y in bytes 3 and 4 (0, 0x7f, 0xff), the four
- * buttons in byte 5's high half. */
+/* The usual low-speed pads: X and Y (0, 0x7f, 0xff) in bytes 0 and 1 or, when
+ * byte 0 is 1, in bytes 3 and 4; the four buttons in byte 5's high half. As
+ * cores/nes/rtl/pads.sv has it. */
 static void gamepad(int port, const uint8_t *r, uint64_t now)
 {
-    uint8_t b = (r[4] < 0x40) | (r[4] > 0xc0) << 1 | (r[3] < 0x40) << 2 | (r[3] > 0xc0) << 3 | (r[5] & 0xf0);
+    if ((r[0] & 3) == 2) {
+        return; /* not the buttons */
+    }
+    uint8_t x = r[0] == 1 ? r[3] : r[0], y = r[0] == 1 ? r[4] : r[1];
+    uint8_t b = (y < 0x40) | (y > 0xc0) << 1 | (x < 0x40) << 2 | (x > 0xc0) << 3 | (r[5] & 0xf0);
     uint8_t new = b & ~s_pad[port];
     if (b == s_pad[port]) {
         return;

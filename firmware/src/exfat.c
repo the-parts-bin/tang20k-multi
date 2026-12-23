@@ -446,7 +446,7 @@ int xf_load(xf_t *x, const xf_file_t *f, uint8_t *buf, uint32_t max)
 
 int xf_extent(xf_t *x, const xf_file_t *f, uint32_t *lba, uint32_t *sectors)
 {
-    if (f->size < 512) {
+    if (!f->size) {
         return XF_ERR_DAMAGED;
     }
     if (f->size > (uint64_t)x->clusters << (9 + x->shift)) {
@@ -461,6 +461,6 @@ int xf_extent(xf_t *x, const xf_file_t *f, uint32_t *lba, uint32_t *sectors)
         return XF_ERR_FRAGMENTED;
     }
     *lba = lba_of(x, f->first);
-    *sectors = (uint32_t)(f->size / 512);
+    *sectors = (uint32_t)((f->size + 511) / 512); /* the rest of the last one is the file's too */
     return 0;
 }
