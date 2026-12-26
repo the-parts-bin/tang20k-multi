@@ -1,0 +1,18 @@
+diff --git a/fpga/engine/system.v b/fpga/engine/system.v
+index 4e55008..93c8f0a 100644
+--- a/fpga/engine/system.v
++++ b/fpga/engine/system.v
+@@ -467,9 +467,10 @@ module system(clk_sys, ce_cpu, ce_vdp, ce_pix, ce_sp, turbo, gg, ggres, systeme,
+    assign nvram_WR = (MREQ_n == 1'b0 & ((A[15:14] == 2'b10 & nvram_e) 
+                                       | (A[15:14] == 2'b11 & nvram_ex) 
+                                       | (A[15:13] == 3'b101 & nvram_cme))) ? (~WR_n) : 1'b0;
+-   assign nvram_rd = (MREQ_n == 1'b0 & ((A[15:14] == 2'b10 & nvram_e)
+-                       | (A[15:14] == 2'b11 & nvram_ex)
+-                       | (A[15:13] == 3'b101 & nvram_cme))) ? (~RD_n) : 1'b0;
++   // (as soon as the address is there: the SDRAM takes its time)
++   assign nvram_rd = (A[15:14] == 2'b10 & nvram_e)
++                   | (A[15:14] == 2'b11 & nvram_ex)
++                   | (A[15:13] == 3'b101 & nvram_cme);
+    assign rom_rd = (MREQ_n == 1'b0 & A[15:14] != 2'b11) ? (~RD_n) : 1'b0;
+    assign color = (vdp2_y1 & systeme & vdp_enables[1] == 1'b0) ? vdp2_color : 
+                   vdp_enables[0] == 1'b0 ? vdp_color : 

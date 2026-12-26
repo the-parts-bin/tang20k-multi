@@ -1,0 +1,12 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# SNESTang (GPL-3.0), nand2mario's SNES for the Tang boards, from the SNES of
+# srg320 and gyurco for MiSTer and MiST: the machine, the DSP chips, the
+# header's parser and the SDRAM controller
+snestang git  https://github.com/nand2mario/snestang.git  5f0ef193145f67bded7f73f2c477ac8da4d85f7e  src

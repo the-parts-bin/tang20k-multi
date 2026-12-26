@@ -1,0 +1,5 @@
+`verilator_config
+public_flat_rw -module "rom_reader" -var "lba"
+public_flat_rw -module "rom_reader" -var "st"
+public_flat_rw -module "*_sys" -var "n"
+public_flat_rw -module "*_sys" -var "mask"

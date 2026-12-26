@@ -1,0 +1,12 @@
+diff --git a/src/sdram_nano.v b/src/sdram_nano.v
+index f8decec..467475f 100644
+--- a/src/sdram_nano.v
++++ b/src/sdram_nano.v
+@@ -430,6 +430,7 @@ always @(posedge clk) begin
+ 
+             // Refresh
+             if (cycle[2] && need_refresh && !(vram1_req^vram1_ack) && !(vram2_req^vram2_ack)    // timing critical for vram1_req and vram2_req
++                && !we_latch[2]     // nor a write to VRAM just now: its precharge isn't over
+                 && !we_latch[0] && !oe_latch[0] && !we_latch[1] && !oe_latch[1]) begin
+                 // REFRESH if there's no ongoing CPU/ARAM nor upcoming VRAM requests
+                 refresh <= 1'b1;

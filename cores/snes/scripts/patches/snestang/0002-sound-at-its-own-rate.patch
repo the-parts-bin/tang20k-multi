@@ -1,0 +1,16 @@
+diff --git a/src/dsp.vh b/src/dsp.vh
+index e057be4..21ab2d0 100644
+--- a/src/dsp.vh
++++ b/src/dsp.vh
+@@ -1,9 +1,9 @@
+ 
+ // parameter MCLK_NTSC_FREQ = 2147727;
+ // parameter MCLK_PAL_FREQ = 2128137;
+-// parameter ACLK_FREQ = 409600;            // original snes frequency, 533.33 samples per frame
++parameter ACLK_FREQ = 409600;            // original snes frequency, 533.33 samples per frame
+ // parameter ACLK_FREQ = 412674;           // 537.33 samples per frame
+-parameter ACLK_FREQ = 411904;           // 536.33 samples per frame
++// parameter ACLK_FREQ = 411904;           // 536.33 samples per frame
+ 
+ 
+ parameter V0VOLL = 8'h00;

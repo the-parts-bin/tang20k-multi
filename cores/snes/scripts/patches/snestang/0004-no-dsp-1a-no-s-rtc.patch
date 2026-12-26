@@ -1,0 +1,88 @@
+diff --git a/src/chip/DSP/DSP_LHRomMap.v b/src/chip/DSP/DSP_LHRomMap.v
+index 688a6d0..4d653d9 100644
+--- a/src/chip/DSP/DSP_LHRomMap.v
++++ b/src/chip/DSP/DSP_LHRomMap.v
+@@ -215,16 +215,8 @@ OBC1 OBC1(
+     .SRAM_DI(BSRAM_Q),
+     .SRAM_DO(OBC1_SRAM_DO));
+ 
+-SRTC SRTC(
+-    .CLK(MCLK),
+-    .A0(CA[0]),
+-    .DI(DI),
+-    .DO(SRTC_DO),
+-    .CS(SRTC_SEL),
+-    .CPURD_N(CPURD_N),
+-    .CPUWR_N(CPUWR_N),
+-    .SYSCLKF_CE(SYSCLKF_CE),
+-    .EXT_RTC(EXT_RTC));
++// (no S-RTC: its only game is larger than the 4 MB there are)
++assign SRTC_DO = 8'h00;
+ 
+ always @(posedge MCLK) begin
+     ROM_RD <= SYSCLKF_CE | SYSCLKR_CE;
+diff --git a/src/chip/DSP/DSPn.v b/src/chip/DSP/DSPn.v
+index a2bcad6..4df0ecc 100644
+--- a/src/chip/DSP/DSPn.v
++++ b/src/chip/DSP/DSPn.v
+@@ -367,38 +367,30 @@ end
+ // TODO: Both prom and drom are compressible. 
+ //       There are a lot of duplicate and empty lines
+ 
+-// Program ROM (8096 * 24, 11 BRAM blocks)
+-// 0000: dsp1.rom
+-// 04F2: dsp1b.rom
+-// 09E5: dsp2.rom
+-// 10B8: dsp3.rom
+-// 16BD: dsp4.rom
+-// 1D8B: st010.rom
+-assign PROG_ROM_ADDR =  VER == 3'b000 && REV == 1'b0 ? 13'(PC) + {1'b0, 12'h000} : 
+-                        VER == 3'b000 && REV == 1'b1 ? 13'(PC) + {1'b0, 12'h4F2} : 
+-                        VER == 3'b001                ? 13'(PC) + {1'b0, 12'h9E5} : 
+-                        VER == 3'b010                ? 13'(PC) + {1'b1, 12'h0B8} : 
+-                        VER == 3'b011                ? 13'(PC) + {1'b1, 12'h6BD} : 
+-                                                       13'(PC) + {1'b1, 12'hD8B};
+-reg [23:0] PROG_ROM [8096] /* synthesis syn_ramstyle="block_ram" */;
+-initial $readmemh("dsp11b23410_p.hex", PROG_ROM);
++// Program ROM (6830 * 24), without the DSP-1 before 1B (REV is always 1)
++// 0000: dsp1b.rom
++// 04F3: dsp2.rom
++// 0BC6: dsp3.rom
++// 11CB: dsp4.rom
++// 1899: st010.rom
++assign PROG_ROM_ADDR =  VER == 3'b000                ? 13'(PC) : 
++                        VER == 3'b001                ? 13'(PC) + 13'h04F3 : 
++                        VER == 3'b010                ? 13'(PC) + 13'h0BC6 : 
++                        VER == 3'b011                ? 13'(PC) + 13'h11CB : 
++                                                       13'(PC) + 13'h1899;
++reg [23:0] PROG_ROM [6830] /* synthesis syn_ramstyle="block_ram" */;
++initial $readmemh("dsp1b23410_p.hex", PROG_ROM);
+ always @(posedge CLK) PROG_ROM_Q <= PROG_ROM[PROG_ROM_ADDR];
+ 
+-// Data ROM (7168 * 16, 7 BRAM blocks)
+-// 0000: dsp1.rom
+-// 0400: dsp1b.rom
+-// 0800: dsp2.rom
+-// 0C00: dsp3.rom
+-// 1000: dsp4.rom
+-// 1400: st010.rom
+-assign DATA_ROM_ADDR =  VER == 3'b000 && REV == 1'b0 ? 13'(RP[9:0]) + {1'b0,12'h000} :
+-                        VER == 3'b000 && REV == 1'b1 ? 13'(RP[9:0]) + {1'b0,12'h400} : 
+-                        VER == 3'b001                ? 13'(RP[9:0]) + {1'b0,12'h800} : 
+-                        VER == 3'b010                ? 13'(RP[9:0]) + {1'b0,12'hC00} : 
+-                        VER == 3'b011                ? 13'(RP[9:0]) + {1'b1,12'h000} : 
+-                                                       13'(RP[10:0]) + {1'b1,12'h400};
+-reg [15:0] DATA_ROM [7168] /* synthesis syn_ramstyle="block_ram" */;
+-initial $readmemh("dsp11b23410_d.hex", DATA_ROM);
++// Data ROM (6144 * 16)
++// 0000: dsp1b.rom
++// 0400: dsp2.rom
++// 0800: dsp3.rom
++// 0C00: dsp4.rom
++// 1000: st010.rom
++assign DATA_ROM_ADDR =  VER[2] == 1'b0 ? {1'b0, VER[1:0], RP[9:0]} : {2'b10, RP[10:0]};
++reg [15:0] DATA_ROM [6144] /* synthesis syn_ramstyle="block_ram" */;
++initial $readmemh("dsp1b23410_d.hex", DATA_ROM);
+ always @(posedge CLK) DATA_ROM_Q <= DATA_ROM[DATA_ROM_ADDR];
+ 
+ assign DATA_RAM_ADDR_A = VER[2] == 1'b0 ? {3'b000,DP[7:0]} : DP;

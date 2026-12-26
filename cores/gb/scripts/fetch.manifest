@@ -1,0 +1,11 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# Open Pocket GBC (GPL-3.0): the Game Boy of MiSTer, with its VHDL parts as Verilog
+# netlists, cut to the Tang Nano 20K; and SameBoy's boot ROMs (MIT)
+pocketgbc git  https://github.com/LakoMoor/open-pocket-gbc.git  71fe806ab7f2e1d27a54bb7d99bd3d1db7bb0427  rtl

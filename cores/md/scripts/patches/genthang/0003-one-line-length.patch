@@ -1,0 +1,13 @@
+--- a/src/vdp/vdp.v
++++ b/src/vdp/vdp.v
+@@ -833,7 +833,9 @@
+    //--------------------------------------------------------------
+    assign ADDR_STEP = REG[15];
+    assign H40 = REG[12][0];
+-   assign RS0 = REG[12][7];
++   // RS0 is REG[12][7], the dot clock. Without it a line of 320 has 3360 clocks, one of
++   // 256 with it 2736; a TV takes that, HDMI doesn't. Always 3420 here.
++   assign RS0 = H40;
+    
+    assign SHI = REG[12][3];
+    

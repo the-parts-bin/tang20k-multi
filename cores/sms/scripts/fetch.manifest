@@ -1,0 +1,11 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# SMSTang for the Tang Nano 20K (GPL-3.0), the Master System of MiSTer in Verilog, from
+# nand2mario's SMSTang: the machine (fpga/engine) and the FM chip, vm2413 (fpga/opll.v)
+smstang git  https://github.com/Schmiddty/SMSTangNano20k.git  5684d309f91f5a518b2cd6becfa6e327d35c135a  fpga

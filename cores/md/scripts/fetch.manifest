@@ -1,0 +1,12 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# Gen Thang (GPL-3.0), a Mega Drive for the Tang Nano 20K from nand2mario's MDTang and
+# MiSTer's: the 68000 (fx68k), the Z80 (T80), the VDP, the YM2612 (jt12) and
+# the PSG (jt89), and the two .s of tests/roms
+genthang git  https://github.com/shawnchivers/genthang  35db9e49509908463dd5488f63212fb08cb307c4  src,tests

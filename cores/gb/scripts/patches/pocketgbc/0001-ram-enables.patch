@@ -1,0 +1,44 @@
+diff --git a/rtl/gb/cart.v b/rtl/gb/cart.v
+index 360f394..093a168 100644
+--- a/rtl/gb/cart.v
++++ b/rtl/gb/cart.v
+@@ -437,7 +437,7 @@ assign ram_mask_file =              // 0 - no ram
+ assign has_save = mbc_battery && (|ram_size || mbc2 || mbc7 || tama);
+ 
+ dpram #(7) cram_bram_l (
+-	.clock_a (clk_sys),
++	.clock_a (clk_sys), .clken_a (1'b1),
+ 	.address_a (cram_addr[7:1]),
+ 	.wren_a (cram_bram_wr & (~cram_addr[0] | savestate_ovr)),
+ 	.data_a (cram_di_l),
+@@ -451,7 +451,7 @@ dpram #(7) cram_bram_l (
+ );
+ 
+ dpram #(7) cram_bram_h (
+-	.clock_a (clk_sys),
++	.clock_a (clk_sys), .clken_a (1'b1),
+ 	.address_a (cram_addr[7:1]),
+ 	.wren_a (cram_bram_wr & (cram_addr[0] | savestate_ovr)),
+ 	.data_a (cram_di_h),
+diff --git a/rtl/gb/sprites.v b/rtl/gb/sprites.v
+index 6545072..fff586d 100644
+--- a/rtl/gb/sprites.v
++++ b/rtl/gb/sprites.v
+@@ -103,7 +103,7 @@ assign oam_do = ~valid_oam_addr ? 8'd0 : (oam_addr_in[0] ? oam_h_q : oam_l_q);
+ wire [7:0] Savestate_OAMRAMReadDataL, Savestate_OAMRAMReadDataH;
+ 
+ dpram #(.addr_width(7), .shared_snapshot_port(1)) oam_data_l (
+-	.clock_a   (clk      ),
++	.clock_a   (clk      ), .clken_a (1'b1),
+ 	.address_a (oam_addr[7:1]),
+ 	.wren_a    (ce_cpu && oam_wr && valid_oam_addr && ~oam_addr_in[0]),
+ 	.data_a    (oam_di   ),
+@@ -118,7 +118,7 @@ dpram #(.addr_width(7), .shared_snapshot_port(1)) oam_data_l (
+ );
+ 
+ dpram #(.addr_width(7), .shared_snapshot_port(1)) oam_data_h (
+-	.clock_a   (clk      ),
++	.clock_a   (clk      ), .clken_a (1'b1),
+ 	.address_a (oam_addr[7:1] ),
+ 	.wren_a    (ce_cpu && oam_wr && valid_oam_addr && oam_addr_in[0]),
+ 	.data_a    (oam_di   ),

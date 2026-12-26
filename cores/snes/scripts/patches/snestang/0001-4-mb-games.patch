@@ -1,0 +1,100 @@
+diff --git a/src/SNES.v b/src/SNES.v
+index fd5ca22..8e1a7f7 100644
+--- a/src/SNES.v
++++ b/src/SNES.v
+@@ -253,7 +253,7 @@ SMP smp(
+ 
+ // DSP 
+ DSP dsp(
+-    .CLK(DSPCLK), .RST_N(RST_N), .ENABLE(ENABLE), .PAL(PAL),
++    .CLK(DSPCLK), .RST_N(RST_N), .ENABLE(ENABLE), .RAM_OK(AUDIO_EN), .PAL(PAL),
+     .SMP_EN(SMP_EN), .SMP_A(SMP_A), .SMP_DO(SMP_DO), .SMP_DI(SMP_DI),
+     .SMP_WE_N(SMP_WE_N), .SMP_CE(SMP_CE),
+     .RAM_A(ARAM_ADDR), .RAM_D(ARAM_D), .RAM_Q(ARAM_Q),
+diff --git a/src/dsp.v b/src/dsp.v
+index fea92ee..9654c51 100644
+--- a/src/dsp.v
++++ b/src/dsp.v
+@@ -7,6 +7,7 @@ module DSP(
+     input CLK,                  // mclk: 21.6Mhz
+     input RST_N,
+     input ENABLE,               // 0: switch to debug memory access
++    input RAM_OK,               // 0: the RAM isn't done yet, the next step waits (and is made up for)
+     input PAL,
+ 
+     // SMP interface
+@@ -181,14 +182,17 @@ reg [15:0] DBG_ADDR;
+ reg DBG_DAT_WRr;
+ reg [7:0] DBG_VMUTE = 8'b0;
+ 
+-wire CE;
++wire CE, CE_NOW;
++reg CE_LATE;
++assign CE = (CE_NOW | CE_LATE) & RAM_OK;
++always @(posedge CLK) CE_LATE <= RST_N & (CE_NOW | CE_LATE) & ~RAM_OK;
+ wire CEGEN_RST_N = RST_N & ENABLE;
+ 
+ CEGen cegen (
+   .CLK(CLK), .RST_N(CEGEN_RST_N),
+   .IN_CLK(2147730),
+   .OUT_CLK(ACLK_FREQ),
+-  .CE(CE)
++  .CE(CE_NOW)
+ );
+ 
+ assign SMP_EN = SMP_EN_INT;
+diff --git a/src/sdram_nano.v b/src/sdram_nano.v
+index 4a30dad..f8decec 100644
+--- a/src/sdram_nano.v
++++ b/src/sdram_nano.v
+@@ -86,6 +86,7 @@ module sdram_snes
+ 	input      [22:1] cpu_addr,     // 8MB SNES memory, with WRAM at end
+     input             cpu_req,
+     output reg        cpu_req_ack,
++    input             big,          // a 4 MB game fills banks 0 and 1: WRAM and BSRAM share bank 2 with ARAM
+ 	input             cpu_we,
+ 	input       [1:0] cpu_ds,       // which bytes to enable
+ 
+@@ -103,6 +104,7 @@ module sdram_snes
+ 	output reg [15:0] aram_dout,
+     input             aram_req,
+     output reg        aram_req_ack,
++    output reg        aram_done,    // follows aram_req when the data is there
+ 	input             aram_we,
+ 
+     // VRAM1
+@@ -226,14 +228,14 @@ always @(*) begin
+ 	next_din[0] = 0;
+     if (cpu_req ^ cpu_req_ack) begin
+ 		next_port[0] = PORT_CPU;
+-		next_addr[0] = { 1'b0, cpu_addr[21:1], 1'b0 };  // CPU uses bank 0 and 1, WRAM at last 128KB of bank 1
++		next_addr[0] = { big & cpu_port, cpu_addr[21] & ~(big & cpu_port), cpu_addr[20:1], 1'b0 };  // CPU uses bank 0 and 1, WRAM at last 128KB of bank 1
+ 		next_din[0]  = cpu_din;
+ 		next_ds[0]   = cpu_ds;
+ 		next_we[0]   = cpu_we;
+ 		next_oe[0]   = ~cpu_we;
+ 	end else if (bsram_req ^ bsram_req_ack) begin
+ 		next_port[0] = PORT_BSRAM;
+-		next_addr[0] = { 6'b01_1110, bsram_addr[16:0]};  // BSRAM at 2nd last 128KB of bank 1
++		next_addr[0] = { big, ~big, 4'b1110, bsram_addr[16:0]};  // BSRAM at 2nd last 128KB of bank 1
+ 		next_din[0] = { bsram_din, bsram_din };
+ 		next_ds[0] = {bsram_addr[0], ~bsram_addr[0]};
+ 		next_we[0] = bsram_we;
+@@ -250,7 +252,7 @@ always @* begin
+ 	next_ds[1] = 0;
+ 	next_din[1] = 0;
+     // T_RC=6, refresh starts cycle 3 and ends exactly at cycle 1, so causes no delay to ARAM
+-    if (aram_req ^ aram_req_ack) begin
++    if ((aram_req ^ aram_req_ack) && !(port[0] != PORT_NONE && addr_latch[0][22])) begin   // (the CPU can't wait)
+ 		next_port[1] = PORT_ARAM;
+ 		next_addr[1] = { 7'b10_00000, aram_addr};       // ARAM at start of bank 2
+ 		next_we[1]   = aram_we;
+@@ -518,6 +520,8 @@ always @(posedge clk) begin
+             end
+ 
+             // ARAM & RV
++            if (cycle[6] && port[1] == PORT_ARAM)
++                aram_done <= aram_req_ack;
+             if (cycle[6] && oe_latch[1]) 
+                 case (port[1])
+                 PORT_ARAM: aram_dout <= addr_latch[1][1] ? dq_in[31:16] : dq_in[15:0];
