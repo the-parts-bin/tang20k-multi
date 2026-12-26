@@ -35,24 +35,31 @@ The board must have the BL616 firmware from here, which only runs on early board
 | [cores/sdbridge/](cores/sdbridge/) | the SD card bridge that the BL616 loads when the menu isn't there |
 | [cores/ui/](cores/ui/) | the menu's core: a text screen, USB keys and the SD card bridge; the menu itself is `firmware/src/menu*.c` |
 | [cores/launcher/](cores/launcher/) | the graphical menu with covers; takes the place of `ui` in the flash |
-| [cores/pcxt/](cores/pcxt/) | an 80186 PC/XT (from tang20k-pcxt) |
-| [cores/pcat/](cores/pcat/) | a 386 PC/AT (from tang20k-pcat) |
-| [cores/nes/](cores/nes/) | an NES (NESTang's, with our card reader, HDMI and USB) |
-| [cores/snes/](cores/snes/) | a SNES (SNESTang's, likewise) |
-| [cores/md/](cores/md/) | a Mega Drive (Gen Thang's) |
-| [cores/sms/](cores/sms/), [cores/gg/](cores/gg/) | a Master System and a Game Gear (SMSTang's): one source, two cores |
-| [cores/gb/](cores/gb/) | a Game Boy and Game Boy Color (Open Pocket GBC's) |
-| [cores/a2600/](cores/a2600/) | an Atari 2600 (A2600Nano's, ported from VHDL) |
-| [cores/zx/](cores/zx/) | a ZX Spectrum 48K and 128K |
-| [cores/zx81/](cores/zx81/) | a ZX81, and a ZX80 |
-| [cores/msx/](cores/msx/) | an MSX (first generation), for cartridges |
-| [cores/c64/](cores/c64/) | a Commodore 64 with a 1541, tapes and cartridges |
-| [cores/vic20/](cores/vic20/) | a VIC-20, likewise, with memory expansion |
-| [cores/atarist/](cores/atarist/) | an Atari STE with floppies and hard disks |
-| [cores/amiga/](cores/amiga/) | an Amiga 500 or, with a newer ROM, nearly a 600, with floppies and hard disks |
 | [tools/](tools/) | building, flashing, bitstream tools, host tools for the firmware; [vhdl2sv](tools/vhdl2sv/) ports VHDL to SystemVerilog, [netcheck](tools/netcheck/netcheck.py) compares what Gowin made of a module with its source |
 | [docs/](docs/) | [launch.md](docs/launch.md): how a core is loaded, learns where its image is, and is left again |
 | [flash_map.toml](flash_map.toml) | who has what in the FPGA's SPI flash (`tools/flashmap.py show`) |
+
+The cores, and what each takes of the chip's 20,736 LUTs and 46 block RAMs (Gowin's report, with USB, HDMI and card reader):
+
+| Core | System | Variants | LUTs | Block RAMs |
+|---|---|---|---:|---:|
+| [cores/nes/](cores/nes/) | an NES (NESTang's, with our card reader, HDMI and USB) |  | 11,748 (57%) | 11 (24%) |
+| [cores/snes/](cores/snes/) | a SNES (SNESTang's, likewise) |  | 17,580 (85%) | 46 (100%) |
+| [cores/md/](cores/md/) | a Mega Drive (Gen Thang's) | American or Japanese, by the game's header; no PAL | 15,348 (75%) | 40 (87%) |
+| [cores/sms/](cores/sms/) | a Master System (SMSTang's) |  | 11,851 (58%) | 26 (57%) |
+| [cores/gg/](cores/gg/) | a Game Gear, from the Master System's source |  | 8,200 (40%) | 30 (66%) |
+| [cores/gb/](cores/gb/) | a Game Boy (Open Pocket GBC's) | Game Boy, Game Boy Color | 10,888 (53%) | 39 (85%) |
+| [cores/a2600/](cores/a2600/) | an Atari 2600 (A2600Nano's, ported from VHDL) |  | 7,855 (38%) | 30 (66%) |
+| [cores/zx/](cores/zx/) | a ZX Spectrum | 48K, 128K | 7,132 (35%) | 33 (72%) |
+| [cores/zx81/](cores/zx81/) | a ZX81 | ZX81 with 16 KB, ZX80 | 6,315 (31%) | 35 (77%) |
+| [cores/msx/](cores/msx/) | an MSX, for cartridges | MSX1 with 64 KB | 7,895 (39%) | 35 (77%) |
+| [cores/c64/](cores/c64/) | a Commodore 64 with a 1541, tapes and cartridges | PAL | 13,199 (64%) | 32 (70%) |
+| [cores/vic20/](cores/vic20/) | a VIC-20, likewise | PAL; unexpanded, 3 KB more or fully expanded | 9,382 (46%) | 33 (72%) |
+| [cores/atarist/](cores/atarist/) | an Atari ST with floppies and hard disks | ST or STE, by its TOS | 17,735 (86%) | 17 (37%) |
+| [cores/amiga/](cores/amiga/) | an Amiga with floppies and hard disks | 500 or, with a newer Kickstart, nearly a 600 | 16,452 (80%) | 26 (57%) |
+| [cores/pcxt/](cores/pcxt/) | a PC/XT (from tang20k-pcxt) | 80186, VGA | 19,385 (94%) | 30 (66%) |
+| [cores/pcat/](cores/pcat/) | a PC/AT (from tang20k-pcat) | 386, VGA, Sound Blaster | 19,052 (92%) | 36 (79%) |
+| [cores/launcher/](cores/launcher/) | the graphical menu, for comparison |  | 9,727 (47%) | 27 (59%) |
 
 ## Building
 
