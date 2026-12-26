@@ -2,18 +2,26 @@
 
 Several systems on one Sipeed Tang Nano 20K: a menu picks a core and a disk or
 cartridge image from the SD card, and the board's BL616 loads the core into the
-FPGA. So far there are three cores: a PC/XT, a PC/AT and an NES.
+FPGA. So far there are a PC/XT, a PC/AT, an NES, a SNES, a Mega Drive, a
+Master System, a Game Gear, a Game Boy (Color), an Atari 2600, a ZX Spectrum, a ZX81, an MSX,
+a Commodore 64, a VIC-20, an Atari ST and an Amiga.
 
 ## Using it
 
 The card needs an exFAT partition with the cores in `cores/` and each system's
-images in a folder of `images/` (both PCs': `images/pc/`, the NES's: `images/nes/`). An image has to be in
-one piece on the card, which it is when copied to one with enough room. "The SD
-card itself" makes the whole card a PC's disk instead.
+images in a folder of `images/` (both PCs': `images/pc/`, the consoles': `images/nes/`,
+`snes/`, `md/`, `sms/`, `gg/`, `gb/`, `a2600/`; `zx/`, `zx81/`, `msx/`, `c64/`, `vic20/`, `atarist/`,
+`amiga/`). An image has to be in
+one piece on the card. A plain copy may land in the gaps that deleted files left, and then the menu says "file in
+several pieces". `tools/cardcopy.py copy images/md GAMES...` copies through the board and avoids that, `cardcopy.py mend`
+repairs the card (`--help` tells the rest, also for a card reader). "The SD
+card itself" makes the whole card a PC's disk instead. What games save goes to
+`saves/` (SNES games can't yet).
 
 The menu comes up at power-on. It takes a USB keyboard (Up, Down, Enter, Esc, F5
 to read the card again, a letter to jump), the keyboard of the PC cores'
-`tools/remote`, a common low-speed USB gamepad (not tried yet), or the board's
+`tools/remote`, a USB gamepad (Xbox-type wired ones and
+most others; the PCs take none), or the board's
 buttons: S1 moves on, S2 chooses. In a core, hold S2 for a second and let go to
 come back to the menu.
 
@@ -23,13 +31,26 @@ The board must have the BL616 firmware from here, which only runs on early board
 | Directory | Contents |
 |---|---|
 | [firmware/](firmware/) | the BL616's firmware (from tang20k-fw): debugger, FPGA loader, SD card drive |
-| [rtl/](rtl/) | RTL the cores share: `hdmi`, `usb` (host), `storage` (SD card), `launch` (launch parameters), `pc` (for the PCs), and `tests` |
+| [rtl/](rtl/) | RTL the cores share: `hdmi`, `usb8` (USB host for keyboards, mice and gamepads on both ports), `storage` (SD card), `launch` (launch parameters), `pc` (for the PCs), `console` (for the newer consoles: SDRAM, saves, sound, their simulation), `home` (for the home computers: keyboard, picture, sound chip), `z80`, and `tests` |
 | [cores/sdbridge/](cores/sdbridge/) | the SD card bridge that the BL616 loads when the menu isn't there |
 | [cores/ui/](cores/ui/) | the menu's core: a text screen, USB keys and the SD card bridge; the menu itself is `firmware/src/menu*.c` |
+| [cores/launcher/](cores/launcher/) | the graphical menu with covers; takes the place of `ui` in the flash |
 | [cores/pcxt/](cores/pcxt/) | an 80186 PC/XT (from tang20k-pcxt) |
 | [cores/pcat/](cores/pcat/) | a 386 PC/AT (from tang20k-pcat) |
 | [cores/nes/](cores/nes/) | an NES (NESTang's, with our card reader, HDMI and USB) |
-| [tools/](tools/) | building, flashing, bitstream tools, host tools for the firmware |
+| [cores/snes/](cores/snes/) | a SNES (SNESTang's, likewise) |
+| [cores/md/](cores/md/) | a Mega Drive (Gen Thang's) |
+| [cores/sms/](cores/sms/), [cores/gg/](cores/gg/) | a Master System and a Game Gear (SMSTang's): one source, two cores |
+| [cores/gb/](cores/gb/) | a Game Boy and Game Boy Color (Open Pocket GBC's) |
+| [cores/a2600/](cores/a2600/) | an Atari 2600 (A2600Nano's, ported from VHDL) |
+| [cores/zx/](cores/zx/) | a ZX Spectrum 48K and 128K |
+| [cores/zx81/](cores/zx81/) | a ZX81, and a ZX80 |
+| [cores/msx/](cores/msx/) | an MSX (first generation), for cartridges |
+| [cores/c64/](cores/c64/) | a Commodore 64 with a 1541, tapes and cartridges |
+| [cores/vic20/](cores/vic20/) | a VIC-20, likewise, with memory expansion |
+| [cores/atarist/](cores/atarist/) | an Atari STE with floppies and hard disks |
+| [cores/amiga/](cores/amiga/) | an Amiga 500 or, with a newer ROM, nearly a 600, with floppies and hard disks |
+| [tools/](tools/) | building, flashing, bitstream tools, host tools for the firmware; [vhdl2sv](tools/vhdl2sv/) ports VHDL to SystemVerilog, [netcheck](tools/netcheck/netcheck.py) compares what Gowin made of a module with its source |
 | [docs/](docs/) | [launch.md](docs/launch.md): how a core is loaded, learns where its image is, and is left again |
 | [flash_map.toml](flash_map.toml) | who has what in the FPGA's SPI flash (`tools/flashmap.py show`) |
 
@@ -41,18 +62,31 @@ The board must have the BL616 firmware from here, which only runs on early board
     make -C cores/pcxt bitstream    # fetches its sources on first use
     make -C cores/pcat bitstream
     make -C cores/nes bitstream
+    make -C cores/snes bitstream
+    make -C cores/md bitstream
+    make -C cores/sms bitstreams    # both
+    make -C cores/gb bitstream
+    make -C cores/a2600 bitstream
+    make -C cores/zx bitstream
+    make -C cores/zx81 bitstream
+    make -C cores/msx bitstream
+    make -C cores/c64 bitstream
+    make -C cores/vic20 roms KERNAL=... BASIC=... CHARS=...     # its ROMs, first: there are no free ones
+    make -C cores/vic20 bitstream
+    make -C cores/atarist rom bitstream     # rom: its system, into the SPI flash
+    make -C cores/amiga rom bitstream       # the same
     make -C cores/ui bitstream flash   # the menu, into the FPGA's SPI flash
-    make -C cores/pcxt core         # build/pcxt.t20, for the card; pcat, nes likewise
+    make -C cores/pcxt core         # build/pcxt.t20, for the card; the others likewise
     make -C rtl/tests               # tests of the shared RTL (Verilator)
 
 Each core keeps its own README, Makefile, simulation and licence; paths in
-those are relative to the core, but `rtl/hdmi`, `rtl/usb`, `rtl/pc`,
+those are relative to the core, but `rtl/hdmi`, `rtl/usb8`, `rtl/pc`,
 `rtl/launch` and `rtl/storage/sd_card.sv` are the shared ones.
 
 ## Licences
 
 The firmware is Apache-2.0 ([firmware/LICENSE](firmware/LICENSE)), the PC cores
-and the RTL taken from them GPL-3.0 (their LICENSE files), `rtl/hdmi` and
-`rtl/usb` as their own LICENSE files say. The menu's core has parts of the XT's
+and the RTL taken from them GPL-3.0 (their LICENSE files), `rtl/hdmi`
+as its own LICENSE files say. The menu's core has parts of the XT's
 and is GPL-3.0 too; its font has [its own licence](cores/ui/rtl/FONT-LICENSE).
-The NES core is GPL-3.0, as NESTang is.
+The consoles' and home computers' cores are GPL-3.0, as what they come from is.
