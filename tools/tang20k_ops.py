@@ -10,7 +10,7 @@
   tang20k_ops.py launch-file PATH [--image ...]        the same, by its name on the card's exFAT partition
                                                        (cores/pcxt.t20); here the image can be a name, too
   tang20k_ops.py key KEY...                            keys for the menu: up down pgup pgdn home end enter esc
-                                                       f5 next, or a letter; without any, look whether it is there
+                                                       f5 next left right, or a letter; without any, look whether it is there
   tang20k_ops.py idcode
   tang20k_ops.py sd-init [MHZ]                         needs the bridge loaded; data clock (default 10)
   tang20k_ops.py sd-read LBA [--out FILE]              read one 512-byte sector
@@ -33,14 +33,16 @@ OP_START, OP_STATUS, OP_DATA = 0xA5, 0xA6, 0xA7
 CHUNK = 3584  # (Linux takes 4096 bytes at most in a control transfer, arguments included)
 OPS = {"load": 1, "reload": 2, "sd-init": 3, "sd-read": 4, "sd-close": 5, "erase": 6, "write": 7, "idcode": 8,
        "drive": 9, "undrive": 10, "sd-write": 11, "core-begin": 12, "core-write": 13, "core-launch": 14, "launch-sd": 15, "launch-file": 16, "key": 17}
-KEYS = ["up", "down", "pgup", "pgdn", "home", "end", "enter", "esc", "f5", "next"]
+KEYS = ["up", "down", "pgup", "pgdn", "home", "end", "enter", "esc", "f5", "next", "left", "right"]
 ERR = {
     -1: "error / flash read", -2: "no bitstream slot", -3: "slot CRC mismatch", -4: "FPGA IDCODE mismatch",
     -5: "FPGA timeout", -6: "FPGA not DONE",
     -21: "not a core file, or not all of it", -22: "core file CRC mismatch", -23: "core file damaged",
-    -24: "this core takes no image", -25: "stopped",
+    -24: "this core takes no image", -25: "stopped", -27: "the clock generator can't be set to what the core needs",
+    -26: "the game's file in saves/ is too short, or in several pieces",
     -31: "no exFAT partition", -32: "not found", -33: "exFAT damaged, or an empty image", -34: "file too big",
     -35: "file in several pieces", -36: "not a file",
+    -37: "the card wasn't ejected properly: check it on a computer", -38: "no room on the card",
     -11: "SD link not open", -12: "no SD card answer", -13: "SD protocol error", -14: "SD init timeout",
     -15: "SD not ready", -16: "SD I/O error",
 }
@@ -145,8 +147,8 @@ def main():
     elif a.cmd == "launch-file":
         t = time.time()
         s = run(d, OPS["launch-file"], struct.pack("<II", base, sectors) + f"{a.arg}\0{image}\0".encode(), 40)
-        if -36 <= s["result"] <= -32:
-            sys.exit(f"{image if s['value'] else a.arg}: {ERR[s['result']]}")
+        if -38 <= s["result"] <= -32:
+            sys.exit(f"{(a.arg, image, 'the file for saves')[min(s['value'], 2)]}: {ERR[s['result']]}")
         check(s, "launch")
         print(f"launched in {time.time() - t:.2f}s, status register {s['value']:#010x}")
     elif a.cmd == "key":

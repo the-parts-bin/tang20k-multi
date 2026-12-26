@@ -1,4 +1,5 @@
 #pragma GCC optimize("O2") /* (the rest of the firmware is built for size) */
+#include <stddef.h>
 #include <string.h>
 #include "core_image.h"
 
@@ -233,14 +234,17 @@ static int unlzma(const uint8_t *in, uint32_t in_len, uint32_t out_len, core_sin
 
 /* --- Core files ------------------------------------------------------------ */
 
+_Static_assert(offsetof(core_hdr_t, images) == 836 && offsetof(core_hdr_t, save_patch) == CORE_HDR_SIZE, "mkcore.py's layout");
+
 int core_check(const uint8_t *file, uint32_t len)
 {
     const core_hdr_t *h = (const core_hdr_t *)file;
-    if (len < CORE_HDR_SIZE || memcmp(h->magic, "T20C", 4) || h->version != 1 || h->hdr_size != CORE_HDR_SIZE ||
-        h->packed_len > len - CORE_HDR_SIZE || h->raw_len == 0 || h->sum_off + 2 > h->raw_len) {
+    if (len < CORE_HDR_SIZE || memcmp(h->magic, "T20C", 4) || h->version != 1 ||
+        h->hdr_size != (h->flags & CORE_FLAG_SAVE ? CORE_HDR_SAVE : CORE_HDR_SIZE) || len < h->hdr_size ||
+        h->packed_len > len - h->hdr_size || h->raw_len == 0 || h->sum_off + 2 > h->raw_len) {
         return CORE_ERR_FORMAT;
     }
-    if (core_crc32(0, file + CORE_HDR_SIZE, h->packed_len) != h->packed_crc32) {
+    if (core_crc32(0, file + h->hdr_size, h->packed_len) != h->packed_crc32) {
         return CORE_ERR_CRC;
     }
     return 0;
@@ -251,13 +255,23 @@ uint64_t core_params(uint32_t base, uint32_t sectors)
     return sectors ? 1ull << 63 | (uint64_t)(sectors & 0x0fffffff) << 32 | base : 0;
 }
 
-uint32_t core_checksum(const uint8_t *file, uint64_t params)
+/* Parameter bit i, of 96: what it changes if it is set, NULL if it isn't. */
+static const core_patch_t *patch(const core_hdr_t *h, uint64_t params, uint32_t save, int i)
+{
+    if (i < 64) {
+        return params >> i & 1 ? &h->patch[i] : NULL;
+    }
+    return save >> (i - 64) & 1 ? &h->save_patch[i - 64] : NULL;
+}
+
+uint32_t core_checksum(const uint8_t *file, uint64_t params, uint32_t save)
 {
     const core_hdr_t *h = (const core_hdr_t *)file;
     uint32_t c = h->checksum;
-    for (int i = 0; i < 64; i++) {
-        if (params >> i & 1) {
-            c -= 1u << h->patch[i].weight;
+    for (int i = 0; i < 96; i++) {
+        const core_patch_t *p = patch(h, params, save, i);
+        if (p) {
+            c -= 1u << p->weight;
         }
     }
     return c;
@@ -266,6 +280,7 @@ uint32_t core_checksum(const uint8_t *file, uint64_t params)
 typedef struct {
     const core_hdr_t *h;
     uint64_t params;
+    uint32_t save;
     core_sink_t sink;
     void *ctx;
     uint32_t pos, crc;
@@ -286,21 +301,21 @@ static int patch_chunk(void *ctx, uint8_t *data, uint32_t len)
     const core_hdr_t *h = p->h;
 
     p->crc = core_crc32(p->crc, data, len);
-    if (p->params) {
+    if (p->params || p->save) {
         /* on a copy: the window has to keep what the packer saw */
         memcpy(p->held, data, len);
         data = p->held;
 #define AT(o) if ((o) - p->pos < len) data[(o) - p->pos]
-        for (int i = 0; i < 64; i++) {
-            const core_patch_t *c = &h->patch[i];
-            if (p->params >> i & 1) {
+        for (int i = 0; i < 96; i++) {
+            const core_patch_t *c = patch(h, p->params, p->save, i);
+            if (c) {
                 AT(c->off) ^= c->mask;
                 AT(c->crc_off) ^= c->crc[0];
                 AT(c->crc_off + 1) ^= c->crc[1];
             }
         }
         if (h->sum_off - p->pos < len || h->sum_off + 1 - p->pos < len) {
-            uint32_t fall = h->checksum - core_checksum((const uint8_t *)h, p->params);
+            uint32_t fall = h->checksum - core_checksum((const uint8_t *)h, p->params, p->save);
             static uint16_t sum; /* (its two bytes may be in different chunks) */
             if (h->sum_off - p->pos < len) {
                 uint32_t o = h->sum_off - p->pos;
@@ -314,19 +329,20 @@ static int patch_chunk(void *ctx, uint8_t *data, uint32_t len)
     return p->sink ? p->sink(p->ctx, data, len) : 0;
 }
 
-int core_unpack(const uint8_t *file, uint64_t params, core_sink_t sink, void *ctx)
+int core_unpack(const uint8_t *file, uint64_t params, uint32_t save, core_sink_t sink, void *ctx)
 {
     const core_hdr_t *h = (const core_hdr_t *)file;
-    if (params && !(h->flags & CORE_FLAG_LAUNCH)) {
+    if ((params && !(h->flags & CORE_FLAG_LAUNCH)) || (save && !(h->flags & CORE_FLAG_SAVE))) {
         return CORE_ERR_NO_LAUNCH;
     }
     s_p.h = h;
     s_p.params = params;
+    s_p.save = save;
     s_p.sink = sink;
     s_p.ctx = ctx;
     s_p.pos = 0;
     s_p.crc = 0;
-    int r = unlzma(file + CORE_HDR_SIZE, h->packed_len, h->raw_len, patch_chunk, &s_p);
+    int r = unlzma(file + h->hdr_size, h->packed_len, h->raw_len, patch_chunk, &s_p);
     if (r == 0 && s_p.crc != h->raw_crc32) {
         r = CORE_ERR_CRC;
     }

@@ -103,8 +103,8 @@ host.
 - `rtl/storage/sd_card.sv`: the SD card in SPI mode, serving the ATA
   disk's sectors. The whole card is the disk.
 - `rtl/pc/hid_input.sv`: USB keyboard and mouse reports to XT scan
-  codes and serial mouse bytes; the USB host is nand2mario's
-  `usb_hid_host`.
+  codes and serial mouse bytes; the USB host is
+  `rtl/usb8`.
 - `rtl/hdmi/hdmi_out.sv`: HDMI from the VGA's own timing, with the sound
   in a data island a line; Sameer Puri's HDMI modules underneath.
 - `rtl/debug_dump.sv`: button S2's dump of the CPU's state to the serial

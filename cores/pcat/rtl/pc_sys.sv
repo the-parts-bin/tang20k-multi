@@ -180,7 +180,7 @@ module pc_sys #(
         .clk(clk), .rst(rst),
         .sd_clk(sdc_clk), .sd_cs_n(sdc_cs_n), .sd_mosi(sdc_mosi), .sd_miso(sdc_miso),
         .sectors(hd_sectors), .init_done(sd_init_done), .card_ok(card_ok),
-        .m_req(b_req), .m_write(b_write), .m_count(b_count), .m_lba(b_lba),
+        .save_base(32'd0), .m_req(b_req), .m_write(b_write), .m_count(b_count), .m_lba(b_lba),
         .m_done(b_done), .m_err(b_err), .m_idle(b_idle),
         .m_addr(b_addr), .m_we(b_we), .m_wdata(b_wdata), .m_rdata(b_rdata),
         .dbg_st()

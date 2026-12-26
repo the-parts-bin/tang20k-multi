@@ -17,6 +17,8 @@ enum { /* keys; a printable character jumps to a name that starts with it */
     KEY_BACK,
     KEY_RESCAN,
     KEY_NEXT, /* down, and round to the top: button S1 */
+    KEY_LEFT,
+    KEY_RIGHT,
 };
 
 /* Draws everything anew, reading the card. mem is for the list until the next

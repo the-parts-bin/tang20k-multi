@@ -6,6 +6,11 @@
 // after reset) then give its first block and its size, and requests past its
 // end fail without reaching the card. LAUNCH = 0 leaves them out.
 //
+// A second file, SAVE_SECTORS long, can be there for what a game saves: its
+// first block is save_base (0: there is none), and requests with bit 31 of
+// m_lba set go to it. Only with an image, too: what an unpatched bitstream
+// has in its place means nothing.
+//
 // The machine raises m_req with the request (LBA, 1-8 sectors of 512
 // bytes, direction) held stable; a write's data is in the 4 KiB buffer
 // beforehand, a read's is there at m_done (one clock, with m_err), after
@@ -27,7 +32,8 @@
 
 module sd_card #(
     parameter int CLK_HZ = 25_200_000,
-    parameter bit LAUNCH = 1
+    parameter bit LAUNCH = 1,
+    parameter int SAVE_SECTORS = 16
 ) (
     input  wire         clk,
     input  wire         rst,
@@ -40,6 +46,8 @@ module sd_card #(
     output logic [27:0] sectors,
     output logic        init_done,
     output logic        card_ok,        // the card is initialised
+
+    input  wire  [31:0] save_base,
 
     input  wire         m_req,
     input  wire         m_write,
@@ -163,8 +171,10 @@ module sd_card #(
     logic  [4:0] l_n;
     wire   [3:0] l_q;
     launch_rom launch (.a(l_n[3:0]), .q(l_q));
-    wire  [31:0] blk = lba_k + base;
-    wire         past_end = img && (lba_k[31:28] != 0 || lba_k[27:0] >= sectors);
+    wire         to_save = img && m_lba[31] && save_base != 0;
+    wire  [31:0] blk = to_save ? {1'b0, lba_k[30:0]} + save_base : lba_k + base;
+    wire         past_end = to_save ? lba_k[30:0] >= 31'(SAVE_SECTORS)
+                                    : img && (lba_k[31:28] != 0 || lba_k[27:0] >= sectors);
 
     localparam int ACMD41_CLKS = 3 * CLK_HZ;            // 3 s
     localparam int RETRY_CLKS = CLK_HZ / 4;

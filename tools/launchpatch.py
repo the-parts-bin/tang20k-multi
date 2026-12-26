@@ -7,7 +7,9 @@ bitstream: where on the SD card a core's disk image starts, and its size.
                                             a disk image in one piece at block BASE
   launchpatch.py table CORE.fs              what each parameter bit changes
 
-Each of the 64 bits is one bit of a LUT's contents, so one bit of the
+Cores with a place for a save file have 32 bits more; set leaves it empty.
+
+Each of the bits is one bit of a LUT's contents, so one bit of the
 bitstream (stored inverted). Changing it also changes its row's CRC
 (CRC-16/ARC, low byte first) and the 16-bit sum of all rows near the end. A
 CRC is linear, so each parameter bit flips a fixed set of bits, whatever the
@@ -19,15 +21,17 @@ import sys
 
 ROWS, ROW_BITS, DATA_BITS = 1342, 3440, 3376
 MARK = (0x1CE5, 0x2D72, 0x4B39, 0x5A1D)     # launch_rom.sv's contents
+SAVE_MARK = 0x39A572C6                      # launch_save_rom's, bits 64-95
 VALID = 1 << 63
 
 
 def position(n):
     """Row and column, among the configuration rows, of parameter bit n, for
-    LUTs at R20C20[0][A], [0][B], [1][A], [1][B] (found by comparing builds)."""
+    LUTs at R20C20[0][A], [0][B], [1][A], [1][B], and, for cores with saves,
+    [2][A], [2][B] (found by comparing builds)."""
     lut, bit = n >> 4, n & 15
-    row = 486 + (bit & 1) if lut in (0, 2) else 489 - (bit & 1)
-    col = 2212 + (bit >> 1) if lut < 2 else 2211 - (bit >> 1)
+    row = 489 - (bit & 1) if lut & 1 else 486 + (bit & 1)
+    col = 2212 + (bit >> 1) if lut < 2 else 2211 - (bit >> 1) if lut < 4 else 2180 + (bit >> 1)
     return row, col
 
 
@@ -41,6 +45,8 @@ def crc16(data):
 
 
 class Bitstream:
+    bits = 64       # 96 once check() has found those for saves
+
     def __init__(self, path):
         self.lines = open(path).read().splitlines()
         data = [i for i, l in enumerate(self.lines) if l and l[0] != "/"]
@@ -57,17 +63,17 @@ class Bitstream:
         self.sum_at = next(i for i in range(self.first + ROWS, len(self.lines))
                            if len(self.lines[i]) == 64 and self.lines[i].startswith("00001010"))
 
-    def get(self):
+    def get(self, first=0, end=64):
         v = 0
-        for n in range(64):
+        for n in range(first, end):
             r, c = position(n)
-            v |= (self.lines[self.first + r][c] == "0") << n
+            v |= (self.lines[self.first + r][c] == "0") << (n - first)
         return v
 
     def put(self, value):
-        change = self.get() ^ value
+        change = self.get(0, self.bits) ^ value
         rows = {}
-        for n in range(64):
+        for n in range(self.bits):
             if change >> n & 1:
                 r, c = position(n)
                 rows[r] = rows.get(r, 0) | 1 << (ROW_BITS - 1 - c)
@@ -112,7 +118,9 @@ def pack(base, sectors):
 def check(bs, path):
     v = bs.get()
     if v == sum(m << 16 * i for i, m in enumerate(MARK)):
-        return "unpatched: the whole card"
+        if bs.get(64, 96) == SAVE_MARK:
+            bs.bits = 96
+        return "unpatched: the whole card" + (", and has a place for saves" if bs.bits > 64 else "")
     if v & VALID:
         return f"image at block {v & 0xFFFFFFFF}, {v >> 32 & 0xFFFFFFF} sectors"
     sys.exit(f"{path}: the launch parameters aren't at R20C20 (found {v:016x}): "

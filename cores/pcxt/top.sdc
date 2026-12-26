@@ -2,11 +2,11 @@ create_clock -name clk_osc -period 37.037 -waveform {0 18.518} [get_ports {ext_c
 
 // pll_video (rtl/top.sv): clk_tmds = 27 * 14 / 3 = 126 MHz, the TMDS
 // serialisers' fast clock; clk = clk_tmds / 5 = 25.2 MHz through a CLKDIV,
-// the machine's one clock. pll_usb: 72 MHz, and 72 / 6 = 12 MHz for the USB
-// host core.
+// the machine's one clock. pll_usb: 27 * 16 / 9 = 48 MHz for the USB
+// host.
 create_generated_clock -name clk_tmds -source [get_ports {ext_clk}] -master_clock clk_osc -multiply_by 14 -divide_by 3 [get_pins {pll_video_inst/rpll_inst/CLKOUT}]
 create_generated_clock -name clk -source [get_pins {pll_video_inst/rpll_inst/CLKOUT}] -master_clock clk_tmds -divide_by 5 [get_pins {clk_div/CLKOUT}]
-create_generated_clock -name clk_usb -source [get_ports {ext_clk}] -master_clock clk_osc -multiply_by 4 -divide_by 9 [get_pins {pll_usb_inst/rpll_inst/CLKOUTD}]
+create_generated_clock -name clk_usb -source [get_ports {ext_clk}] -master_clock clk_osc -multiply_by 16 -divide_by 9 [get_pins {pll_usb_inst/rpll_inst/CLKOUT}]
 
 // The USB core meets the rest through synchronisers (rtl/top.sv); the
 // serialisers take clk's data on their own.

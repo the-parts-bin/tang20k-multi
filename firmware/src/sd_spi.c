@@ -13,6 +13,7 @@
 #include "bflb_mtimer.h"
 #include "bl616_glb.h"
 #include "sd_spi.h"
+#include "menu.h"
 #include "core_load.h"
 
 #define PIN_CS  0
@@ -161,6 +162,7 @@ void sd_link_open(void)
     if (s_open) {
         return;
     }
+    menu_card_take();
     gpio = bflb_device_get_by_name("gpio");
     spi = bflb_device_get_by_name("spi0");
     GLB_Swap_MCU_SPI_0_MOSI_With_MISO(DISABLE);
@@ -190,6 +192,7 @@ void sd_link_close(void)
     bflb_gpio_init(gpio, PIN_DIR, GPIO_INPUT | GPIO_PULLDOWN);
     s_open = false;
     memset(&s_info, 0, sizeof(s_info));
+    menu_card_free();
 }
 
 const sd_info_t *sd_info(void)

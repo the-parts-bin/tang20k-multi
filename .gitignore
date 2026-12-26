@@ -1,4 +1,4 @@
-# Fetched dependencies
+# Fetched dependencies. The cores' cache/ also has the system ROMs that `make roms` is given
 /third_party
 /.venv
 cache
@@ -14,11 +14,38 @@ obj*/
 /cores/sdbridge/build.log
 *.slot
 *.gprj.user
-*.img
+*.t20
+*.vcd
+*.fst
 /cores/pcat/ucode?.hex
 /cores/pcat/optab.hex
+# (links to fx68k's microcode)
+/cores/*/microrom.mem
+/cores/*/nanorom.mem
 __pycache__/
 *.pyc
+
+# What belongs on the card and not here: games, systems, disks, saves, covers
+*.img
+*.rom
+*.nes
+*.sfc
+*.smc
+*.gb
+*.gbc
+*.sms
+*.gg
+*.a26
+*.adf
+*.hdf
+*.ipf
+*.d64
+*.crt
+*.tzx
+*.z80
+*.sna
+*.sav
+*.cov
 
 # Per-board or proprietary: flash dumps and what is derived from them
 /dump/

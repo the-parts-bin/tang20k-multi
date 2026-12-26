@@ -2,9 +2,9 @@
 # (build.sh runs this with ../../tools/gw_sh.sh): impl/pnr/ui.fs.
 set_device GW2AR-LV18QN88C8/I7 -name GW2AR-18C
 
-# the XT's clocks are the menu's, too
-foreach f [concat [glob rtl/*.sv] [glob ../pcxt/rtl/gowin/*.v] \
-                  [glob ../../rtl/hdmi/*.sv ../../rtl/usb/*.v]] {
+# (the picture's clock is the XT's)
+foreach f [concat [glob rtl/*.sv rtl/gowin/*.v] ../pcxt/rtl/gowin/pll_video.v \
+                  [glob ../../rtl/hdmi/*.sv ../../rtl/usb8/*.sv]] {
     add_file $f
 }
 add_file top.cst

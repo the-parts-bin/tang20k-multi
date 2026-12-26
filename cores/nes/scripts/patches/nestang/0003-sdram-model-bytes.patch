@@ -1,0 +1,14 @@
+diff --git a/src/verilator/sdram_sim.v b/src/verilator/sdram_sim.v
+index 00655dc..2ecb574 100644
+--- a/src/verilator/sdram_sim.v
++++ b/src/verilator/sdram_sim.v
+@@ -125,7 +125,8 @@ always @(posedge clk) begin
+                 port[1] <= PORT_RV;
+                 {we_latch[1], oe_latch[1]} <= {rv_we, ~rv_we};
+                 if (rv_we) begin
+-                    mem_rv[rv_addr] <= rv_din;
++                    if (rv_ds[0]) mem_rv[rv_addr][7:0] <= rv_din[7:0];
++                    if (rv_ds[1]) mem_rv[rv_addr][15:8] <= rv_din[15:8];
+                     // $fdisplay(32'h80000002, "RV[%04x] <= %02x", {rv_addr,1'b0}, rv_din);
+                 end else 
+                     rv_dout_pre <= mem_rv[rv_addr];

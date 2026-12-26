@@ -1,4 +1,6 @@
-// nes_sys with a game on the SD card model: tb GAME.nes MS OUT.ppm [bad|short] [KEY MS]...
+// nes_sys with a game on the SD card model: tb GAME.nes MS OUT.ppm [MODE] [KEY MS]...
+// MODE: bad (header), short (file); save, scratch (sim/mksave.py's cartridges,
+// built with LAUNCH_SAVE), nocard (the card is away for the first save), flush
 // Checks the video signal's form, that the game comes up, and writes the last
 // frame. KEY (a USB usage, hex) is pressed at MS for 100 ms, through the
 // serial port as tools/remote does it.
@@ -34,15 +36,23 @@ int main(int argc, char **argv)
     std::string mode;
     std::vector<std::pair<int, double>> keys;
     for (int i = 4; i < argc; i++)
-        if (!strcmp(argv[i], "bad") || !strcmp(argv[i], "short")) mode = argv[i];
+        if (argv[i][0] >= 'a' && strlen(argv[i]) > 2) mode = argv[i];
         else { keys.push_back({strtol(argv[i], 0, 16), atof(argv[i + 1])}); i++; }
     if (mode == "bad") game[0] ^= 1;
     static SdCard card;
     card.image.assign(size_t(16384) * 512, 0x55);
     memcpy(&card.image[size_t(IMG_BASE) * 512], game.data(), game.size());
 
+#ifdef SAVE_BASE
+    bool saves = mode == "save" || mode == "scratch" || mode == "nocard" || mode == "flush";
+    std::vector<uint8_t> want(card.image.begin(), card.image.end());
+    uint8_t *sv = &card.image[size_t(SAVE_BASE) * 512];
+    for (int i = 0; i < 8192; i++) sv[i] = i * 7 + (i >> 8) * 3 + 1;
+    std::copy(sv, sv + 8192, &want[size_t(SAVE_BASE) * 512]);
+    uint64_t blocks_at_flush = 0;
+#endif
     d = new Vnes_sys;
-    d->rst = d->px_rst = 1; d->sd_miso = 1; d->uart_rx = 1; d->reset_btn = 0;
+    d->rst = d->px_rst = 1; d->sd_miso = 1; d->uart_rx = 1; d->reset_btn = d->flush = 0;
     const uint64_t half_n = 23148, half_p = 19841; // ps
     uint64_t tn = half_n, tp = half_p, end = uint64_t(ms * 1e9);
     std::vector<uint8_t> uart; size_t ub = 0; double ut = 0;
@@ -64,6 +74,10 @@ int main(int argc, char **argv)
                 double t = now / CLK_HZ * 1e3;
                 if (d->running && run_at < 0) run_at = t;
                 if (d->fault && fault_at < 0) fault_at = t;
+#ifdef SAVE_BASE
+                if (mode == "nocard" && run_at > 0) card.present = t < run_at + 1 || t > run_at + 20;
+                if (mode == "flush" && run_at > 0 && !d->flush && t > run_at + 4) { d->flush = 1; blocks_at_flush = card.wr_blocks; }
+#endif
                 if (k < keys.size() && t >= keys[k].second + (up ? 100 : 0) && ub == uart.size()) {
                     uint8_t r[8] = {0xf5, 'K', 0, 0, uint8_t(up ? 0 : keys[k].first), 0, 0, 0};
                     uart.assign(r, r + 8); ub = 0; ut = now;
@@ -106,7 +120,26 @@ int main(int argc, char **argv)
            colours.size(), aud, amin, amax, card.errors);
     expect(short_frames <= 1, "480 lines but once");
     expect(labs(aud - long(ms * 48)) < 20, "48 kHz");
-    expect(card.errors == 0, "the card");
+    expect(card.errors == 0 || mode == "nocard", "the card");
+#ifdef SAVE_BASE
+    if (saves) {
+        uint8_t *w = &want[size_t(SAVE_BASE) * 512];
+        uint8_t n = ++w[0];
+        w[0x1fff] = n ^ 0xff;
+        w[0x1101]++;
+        for (int x = 0; x < 256; x++) w[0x1ff + x] = x ^ n;
+        if (mode == "scratch") { expect(w[0x1000] != sv[0x1000], "the scratch byte"); w[0x1000] = sv[0x1000]; }
+        long wrong = 0;
+        for (size_t i = 0; i < want.size(); i++) if (want[i] != card.image[i] && wrong++ < 5) printf("block %zu byte %zu: %02x, not %02x\n", i / 512, i % 512, card.image[i], want[i]);
+        expect(!wrong, "the card's contents");
+        printf("%lu sectors written\n", card.wr_blocks);
+        // sectors 0, 1, 8 (7000-71ff) and 15; what is written again and again: once each pass
+        if (mode == "scratch") expect(card.wr_blocks > 5 && card.wr_blocks < 4 + (ms - run_at) / 10 + 2, "written often enough, and not too often");
+        else expect(card.wr_blocks == 4, "only what differs");
+        if (mode == "flush") expect(blocks_at_flush == 0, "nothing before the button");
+        expect(run_at > 0 && fault_at < 0, "it runs");
+    } else
+#endif
     if (mode.empty()) expect(run_at > 0 && fault_at < 0 && colours.size() > 2, "it runs");
     else expect(run_at < 0 && fault_at > 0 && colours == std::set<uint32_t>{0x601010}, "a fault");
     FILE *o = fopen(argv[3], "wb");

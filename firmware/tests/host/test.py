@@ -30,14 +30,17 @@ with tempfile.TemporaryDirectory() as d:
                     "-fno-sanitize-recover", "-I", SRC, os.path.join(HERE, "unpack.c"),
                     os.path.join(SRC, "core_image.c"), "-o", exe], check=True)
 
-    def run(t20, base, sectors, tag):
+    def run(t20, base, sectors, save, tag):
         out = f"{d}/out{tag}"
-        r = subprocess.run([exe, t20, out, str(base), str(sectors)], capture_output=True, text=True)
+        r = subprocess.run([exe, t20, out, str(base), str(sectors), str(save)], capture_output=True, text=True)
         return r.returncode, r.stdout.split(), open(out, "rb").read() if os.path.exists(out) else b"", r.stderr
 
     rnd = random.Random(1)
     for k, fs in enumerate(sys.argv[1:]):
-        image = mkcore.pack(fs, "test", False)
+        has = lp.Bitstream(fs)
+        lp.check(has, fs)
+        has = has.bits > 64
+        image = mkcore.pack(fs, "test", False, save=8192 * has)
         t20 = f"{d}/{k}.t20"
         open(t20, "wb").write(image)
         cases = [(0, 0), (5003, 65520), (0xFFFFFFFF, 0x0FFFFFFF), (0, 1)] + \
@@ -45,31 +48,34 @@ with tempfile.TemporaryDirectory() as d:
 
         def one(i):
             base, sectors = cases[i]
+            save = [0, 0xFFFFFFFF, 1 << 31, 9000, *(rnd.getrandbits(32) for _ in range(4))][i] if has else 0
             bs = lp.Bitstream(fs)
-            bs.put(lp.pack(base, sectors) if sectors else 0)
+            lp.check(bs, fs)
+            bs.put((lp.pack(base, sectors) if sectors else 0) | save << 64)
             _, want, checksum = mkcore.raw(bs)
-            code, said, got, err = run(t20, base, sectors, f"{k}_{i}")
+            code, said, got, err = run(t20, base, sectors, save, f"{k}_{i}")
             expect(code == 0 and got == want, f"{fs} {cases[i]}: bytes {err[:300]}")
             expect(said[1:] == [f"{checksum:08x}"], f"{fs} {cases[i]}: checksum {said} {checksum:08x}")
 
         def damaged(i):
             b = bytearray(image)
+            size = 1536 if has else 1024
             r = random.Random(i)
             if i % 4 == 0:
                 b = b[:r.randrange(len(b))]                     # cut short
             else:
-                b[r.randrange(1024, len(b))] ^= 1 << r.randrange(8)
+                b[r.randrange(size, len(b))] ^= 1 << r.randrange(8)
                 if i % 4 > 1:                                   # with a CRC that fits
                     import struct, zlib
-                    struct.pack_into("<I", b, 24, zlib.crc32(b[1024:]))
+                    struct.pack_into("<I", b, 24, zlib.crc32(b[size:]))
             p = f"{d}/bad{k}_{i}"
             open(p, "wb").write(b)
-            code, _, _, err = run(p, 1, 1, f"bad{k}_{i}")
+            code, _, _, err = run(p, 1, 1, 5 * has, f"bad{k}_{i}")
             expect(code == 1 and "ERROR" not in err, f"{fs}: damage {i} not refused: {code} {err[:300]}")
 
         with ThreadPoolExecutor(8) as ex:
             list(ex.map(one, range(len(cases))))
             list(ex.map(damaged, range(40)))
-        print(f"{fs}: {len(image)} bytes packed, {len(cases)} launches, 40 damaged files")
+        print(f"{fs}: {len(image)} bytes packed, {len(cases)} launches{' with saves' if has else ''}, 40 damaged files")
 print("FAILED" if bad else "pass")
 sys.exit(bad != 0)

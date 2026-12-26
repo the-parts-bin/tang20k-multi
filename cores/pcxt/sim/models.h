@@ -6,7 +6,7 @@
 
 // ---------------------------------------------------------------------------
 // SD card in SPI mode: CMD0, CMD8, CMD55 + ACMD41 (ready on the third),
-// CMD58, CMD16, CMD9, CMD17, CMD24. Bytes go out MSB first, a bit at each
+// CMD58, CMD16, CMD9, CMD17, CMD18 + CMD12, CMD24. Bytes go out MSB first, a bit at each
 // falling SCK edge; without CS the card ignores the clock.
 struct SdCard {
 	std::vector<uint8_t> image;
@@ -21,6 +21,7 @@ struct SdCard {
 	bool idle = true, app = false, initialised = false;
 	int acmd41 = 0;
 	// A write: waiting for the token, then the data
+	int64_t multi = -1;             // CMD18: the block after what is queued
 	int wr_state = 0;               // 0 none, 1 token, 2 data + CRC
 	uint32_t wr_addr = 0;
 	std::vector<uint8_t> wr_buf;
@@ -30,6 +31,25 @@ struct SdCard {
 	int cs_d = 1;
 
 	void put(uint8_t b) { out.push_back(b); }
+	void block(uint32_t blk)
+	{
+		for (int i = 0; i < access; i++)
+			put(0xff);                      // access time
+		put(0xfe);
+		for (int i = 0; i < 512; i++)
+			put(image[(size_t)blk * 512 + i]);
+		put(0xaa); put(0x55);
+		rd_blocks++;
+	}
+	uint8_t next_out()
+	{
+		if (out_pos >= out.size() && multi >= 0 && multi < blocks()) {
+			out.clear();
+			out_pos = 0;
+			block(multi++);
+		}
+		return out_pos < out.size() ? out[out_pos++] : 0xff;
+	}
 	uint32_t blocks() const { return image.size() / 512; }
 	void r1(uint8_t r)
 	{
@@ -45,6 +65,7 @@ struct SdCard {
 			printf("[%9.3f ms] sd: CMD%d %08x crc %02x\n", now / CLK_HZ * 1e3, c, arg, cmd[5]);
 		out.clear();
 		out_pos = 0;
+		multi = -1;
 		bool a = app;
 		app = false;
 		if (!initialised && !(c == 0 || c == 8 || c == 55 || (a && c == 41) || c == 58)) {
@@ -119,7 +140,12 @@ struct SdCard {
 			put(0x12); put(0x34);
 			break;
 		}
-		case 17: {
+		case 12:
+			put(0x3c);      // still the data's
+			r1(0x00);
+			break;
+		case 17:
+		case 18: {
 			uint32_t blk = sdhc ? arg : arg / 512;
 			if (!sdhc && arg % 512) {
 				printf("sd: read at byte %u\n", arg);
@@ -132,13 +158,9 @@ struct SdCard {
 				break;
 			}
 			r1(0x00);
-			for (int i = 0; i < access; i++)
-				put(0xff);                  // access time
-			put(0xfe);
-			for (int i = 0; i < 512; i++)
-				put(image[(size_t)blk * 512 + i]);
-			put(0xaa); put(0x55);
-			rd_blocks++;
+			block(blk);
+			if (c == 18)
+				multi = blk + 1;
 			break;
 		}
 		case 24: {
@@ -202,7 +224,7 @@ struct SdCard {
 			printf("sd: CS %s\n", d->sdc_cs_n ? "high" : "low");
 		if (!d->sdc_cs_n && cs_d) {
 			// Selected: the first byte's first bit is out before any clock
-			out_byte = out_pos < out.size() ? out[out_pos++] : 0xff;
+			out_byte = next_out();
 			out_bits = 7;
 			d->sdc_miso = out_byte >> 7 & 1;
 		}
@@ -230,7 +252,7 @@ struct SdCard {
 		}
 		if (!sck && sck_d) {
 			if (out_bits == 0) {
-				out_byte = out_pos < out.size() ? out[out_pos++] : 0xff;
+				out_byte = next_out();
 				out_bits = 8;
 			}
 			out_bits--;

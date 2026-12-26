@@ -504,6 +504,8 @@ static bool load_stock(bool en[CLK_OUTPUTS], uint32_t hz[CLK_OUTPUTS])
 
 /* --- public API ---------------------------------------------------------------- */
 
+static uint32_t s_boot[2]; /* outputs 0 and 1 as saved, 0: off */
+
 void clockgen_init(void)
 {
     bool en[CLK_OUTPUTS] = { false, false, false };
@@ -527,6 +529,9 @@ void clockgen_init(void)
         plan_outputs(off, hz, &s_cur);
     }
     s_pending = s_cur;
+    for (int i = 0; i < 2; i++) {
+        s_boot[i] = s_cur.o[i].en ? s_cur.o[i].hz : 0;
+    }
     s_last_result = apply_plan(&s_cur);
 }
 
@@ -563,6 +568,27 @@ void clockgen_release_clk2(void)
         clockgen_set(2, 0);
     }
     clockgen_service();
+}
+
+int clockgen_core(uint32_t hz0, uint32_t hz1)
+{
+    uint32_t hz[2] = { hz0 ? hz0 : s_boot[0], hz1 ? hz1 : s_boot[1] };
+    bool change = false;
+
+    for (int i = 0; i < 2; i++) {
+        if (hz[i] != (s_pending.o[i].en ? s_pending.o[i].hz : 0)) {
+            int r = clockgen_set((uint8_t)i, hz[i]);
+            if (r) {
+                return r;
+            }
+            change = true;
+        }
+    }
+    if (change) {
+        clockgen_service();
+        return s_last_result;
+    }
+    return 0;
 }
 
 int clockgen_request_save(void)

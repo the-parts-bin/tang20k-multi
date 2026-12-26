@@ -1,6 +1,8 @@
 /* exfat.c on a PC: exfat_find DISK PATH OUT copies a file out of a disk image
- * and prints the result, where the file is, and whether it is in one piece. */
+ * and prints the result, where the file is, and whether it is in one piece;
+ * then the pieces, and whether their contents are the file's. */
 #include <stdio.h>
+#include <string.h>
 #include "exfat.h"
 
 static FILE *s_disk;
@@ -27,6 +29,16 @@ int main(int argc, char **argv)
         fwrite(buf, 1, f.size, o);
         fclose(o);
     }
-    printf("%d %d %u %u\n", r, e, lba, sectors);
+    static xf_piece_t p[400];
+    static uint8_t again[400 * 1024];
+    int n = r ? r : xf_pieces(&x, &f, p, 400);
+    uint32_t at = 0;
+    for (int i = 0; i < n; i++) {
+        if (at + p[i].sectors * 512 > sizeof(again) || rd(p[i].lba, again + at, p[i].sectors)) return 3;
+        at += p[i].sectors * 512;
+    }
+    int same = n > 0 && at == (f.size + 511) / 512 * 512 && !memcmp(again, buf, f.size);
+    int few = n > 1 ? xf_pieces(&x, &f, p, n - 1) : XF_ERR_FRAGMENTED;
+    printf("%d %d %u %u %d %d\n", r, e, lba, sectors, n, same && few == XF_ERR_FRAGMENTED);
     return 0;
 }

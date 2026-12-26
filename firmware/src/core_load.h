@@ -24,8 +24,8 @@ int core_launch(uint32_t base, uint32_t sectors, uint32_t *status);
 int core_launch_sd(uint32_t lba, uint32_t len, uint32_t base, uint32_t sectors, uint32_t *status);
 /* The same by name, from the card's exFAT partition ("cores/pcxt.t20"). image,
  * unless it is "", is a file there too, in one piece, and replaces base and
- * sectors. If a file was the trouble, *status is 0 for the core, 1 for the
- * image. */
+ * sectors; what it saves goes to "saves/...", if the core has that. If a file
+ * was the trouble, *status is 0 for the core, 1 for the image, 2 for the save. */
 int core_launch_file(const char *core, const char *image, uint32_t base, uint32_t sectors, uint32_t *status);
 void core_service(uint64_t now_us);
 

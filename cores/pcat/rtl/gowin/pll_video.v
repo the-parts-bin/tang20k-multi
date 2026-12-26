@@ -6,8 +6,7 @@
 //            half (the serialisers take both edges); the machine's 25.2 MHz
 //            clock, the VGA's dot clock, is this through a CLKDIV / 5 in
 //            top.sv.
-//   clkoutd3 = clkout / 3 = 42 MHz: through a CLKDIV / 3.5 in top.sv, the
-//            USB host core's 12 MHz
+//   clkoutd3 = clkout / 3 = 42 MHz, unused
 //
 // 25.2 MHz is 0.1% above the VGA's 25.175 MHz (as CEA-861 allows for
 // 640 x 480): 31.5 kHz lines, 70.1 and 60 Hz frames.

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "core_image.h"
+#include "error_text.h"
 #include "menu_ui.h"
 
 #define ROWS 30
@@ -132,38 +133,6 @@ static void status(uint8_t colours, const char *s)
     bar(26, colours, s);
 }
 
-static const char *error_text(int e)
-{
-    switch (e) {
-        case -12:
-        case -14:
-            return "No SD card found.";
-        case -11:
-        case -13:
-        case -15:
-        case -16:
-            return "The SD card could not be read.";
-        case XF_ERR_NO_FS:
-            return "The SD card has no exFAT partition.";
-        case XF_ERR_NOT_FOUND:
-            return "The file is not there any more.";
-        case XF_ERR_DAMAGED:
-            return "The filesystem is damaged, or the image is empty.";
-        case XF_ERR_TOO_BIG:
-            return "The file is too big.";
-        case XF_ERR_FRAGMENTED:
-            return "The image is in several pieces on the card: delete it and copy it there again.";
-        case CORE_ERR_FORMAT:
-        case CORE_ERR_CRC:
-        case CORE_ERR_DATA:
-            return "The core's file is damaged, or not a core.";
-        case CORE_ERR_NO_LAUNCH:
-            return "This core takes no image.";
-        default:
-            return NULL;
-    }
-}
-
 static void show_error(int e)
 {
     char b[48];
@@ -225,7 +194,8 @@ static int add(void *ctx, const char *name, uint64_t size, bool dir)
 {
     bool cores = *(bool *)ctx;
     uint32_t n = strlen(name);
-    if (dir || name[0] == '.' || (cores && (n < 5 || compare(name + n - 4, ".t20")))) {
+    if (dir || name[0] == '.' || (cores && (n < 5 || compare(name + n - 4, ".t20"))) ||
+        (n > 4 && !compare(name + n - 4, ".jpg"))) { /* covers */
         return 0;
     }
     if (s_n == s_room) {
@@ -315,7 +285,7 @@ static void path_of(char *b, uint32_t size, const char *folder, const char *name
 static void choose(void)
 {
     char core[XF_NAME_MAX + 8], image[sizeof(s_folder) + XF_NAME_MAX + 2] = "";
-    static uint32_t sector[2 * 512 / 4]; /* the core's header */
+    static uint32_t sector[CORE_HDR_SAVE / 4]; /* (whole sectors) */ /* the core's header */
     const core_hdr_t *h = (const core_hdr_t *)sector;
 
     if (s_sel >= s_n) {
@@ -394,9 +364,11 @@ void ui_key(int key)
         case KEY_NEXT:
             select(s_sel + 1 < s_n ? s_sel + 1 : 0);
             break;
+        case KEY_LEFT:
         case KEY_PGUP:
             select(s_sel > PAGE ? s_sel - PAGE : 0);
             break;
+        case KEY_RIGHT:
         case KEY_PGDN:
             select(s_sel + PAGE);
             break;

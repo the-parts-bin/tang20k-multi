@@ -40,11 +40,13 @@ In the FPGA: about 18.8k of 20.7k logic cells, 34 of 46 block RAMs.
 ### Clock
 
 The reference is 25.2 MHz from the board's MS5351 clock generator, its
-output 1 (FPGA pin 11). It is off as shipped; set it once per board in the
-BL616's console (on the serial port: Ctrl+X, Ctrl+C, Enter; `choose uart`
+output 1 (FPGA pin 11); the USB host's 48 MHz is its output 0 (pin 10). The BL616
+sets both when it loads `pcat.t20`. For a bitstream
+loaded another way, set them once per board in the BL616's console (on the serial port: Ctrl+X, Ctrl+C, Enter; `choose uart`
 to leave):
 
     pll_clk O1=25200K -s
+    pll_clk O0=48M -s
 
 `-s` keeps it over power cycles. The 27 MHz oscillator is not used: no PLL
 setting makes 100.8 MHz from it.
@@ -162,7 +164,6 @@ the serial port while the machine runs.
 GPL-3.0-or-later, as tang20k-pcxt. In this repository from elsewhere:
 - `rtl/hdmi`: Sameer Puri's hdl-util/hdmi (MIT or Apache-2.0), its TMDS
   encoder and packets.
-- `rtl/usb`: nand2mario's usb_hid_host (Apache-2.0), changed for two ports.
 
 Downloaded by `make fetch`, not included (`scripts/fetch.manifest`): jtopl
 (GPL-3.0), the Bochs ROM BIOS and VGA BIOS (LGPL-2.1). The test suite is

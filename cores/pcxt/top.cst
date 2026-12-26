@@ -74,7 +74,7 @@ IO_LOC  "sd_dat2" 80;
 IO_PORT "sd_dat2" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
 // ---------------------------------------------------------------
-// USB host, low speed: nestang's pins for the 20K (port 0 D- 41, D+ 42;
+// USB host: nestang's pins for the 20K (port 0 D- 41, D+ 42;
 // port 1 D- 54, D+ 56), with the host's pull-downs. A USB socket has to be
 // wired to them (and to 5 V and ground).
 // ---------------------------------------------------------------

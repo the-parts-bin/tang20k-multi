@@ -10,7 +10,7 @@ foreach f [concat \
                                      $kf/KF8255/HDL/*.sv $kf/KF8237/HDL/*.sv] *_inst.sv] \
     [glob $cache/jtopl/hdl/*.v] \
     [glob rtl/*.sv rtl/*/*.sv rtl/*/*.v] \
-    [glob ../../rtl/*/*.sv ../../rtl/*/*.v]] {
+    [glob ../../rtl/{hdmi,launch,pc,storage,usb8}/*.{sv,v}]] {
     add_file $f
 }
 add_file top.cst

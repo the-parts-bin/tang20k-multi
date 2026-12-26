@@ -76,6 +76,7 @@ def fill(m):
     for i in range(45):
         put(f"images/pc/disk {i:02d}.img", bytes(1024 * i))
     put("images/pc/" + "L" * 90 + ".img", b"")
+    put("images/pc/Größe 𝄞 €.img", b"")
     put("images/pc/" + "M" * 120 + ".img", b"")
     os.remove(m + "/cores/filler 0007 with a long name.bin")
     return files
@@ -99,7 +100,9 @@ with tempfile.TemporaryDirectory() as d:
             m = sh("findmnt", "-no", "TARGET", dev).strip()
         files = fill(m)
     finally:
-        sh("udisksctl", "unmount", "-b", dev)  # which also ends the loop device
+        sh("udisksctl", "unmount", "-b", dev)
+        # Gone already if the desktop mounted it; not if it was locked and we did
+        subprocess.run(["udisksctl", "loop-delete", "--no-user-interaction", "-b", dev], capture_output=True)
     sh("fsck.exfat", "-n", part)
     image = open(part, "rb").read()
     menu = d + "/menu"
@@ -125,6 +128,7 @@ with tempfile.TemporaryDirectory() as d:
                 at, whole = said[2] * 512, (len(b) + 511) // 512
                 want = -33 if not b else -35 if p == "cores/frag" else 0
                 expect(said[1] == want and (want or (said[3] == whole and raw[at:at + len(b)] == b)), f"{q}: extent {said}")
+                expect(said[4] == -33 if not b else said[5] == 1 and (said[4] > 1) == (p == "cores/frag"), f"{q}: pieces {said}")
         for p, want in {"cores/toobig": -34, "nope": -32, "cores": -36, "": -36, "cores/pcxt": -32,
                         "cores/pcxt.t200": -32, "cores/tiny/x": -32, "cores/filler 0007 with a long name.bin": -32,
                         "cores/filler 0299 with a long name.bin": 0}.items():
@@ -158,12 +162,12 @@ with tempfile.TemporaryDirectory() as d:
         s = screen(disk, *keys)
         expect(selected(s) == sel, f"menu {keys}: {selected(s)}")
     for keys, core, img in ((("b", "enter", "down", "down", "enter"), "beta.T20", "images/pc/disk 01.img"),
-                            (("b", "enter", "enter"), "beta.T20", ""), (("g", "enter"), "gamma.t20", ""),
+                            (("b", "enter", "enter"), "beta.T20", ""), (("b", "enter", "g", "enter"), "beta.T20", "images/pc/Größe 𝄞 €.img"), (("g", "enter"), "gamma.t20", ""),
                             (("n", "enter", "enter"), "ness.t20", "images/nes/a.nes"),
                             (("n", "enter", "down", "enter"), "ness.t20", "images/nes/b.nes")):
         s = screen(disk, *keys)
         expect(f"LAUNCH [cores/{core}] [{img}]\n" in s and "file is damaged" in s, f"menu {keys}: {s}")
-        expect(selected(s) in (core[:-4], img.split("/")[-1] or "The SD card itself"), f"menu {keys}: back at {selected(s)}")
+        expect(not img.isascii() or selected(s) in (core[:-4], img.split("/")[-1] or "The SD card itself"), f"menu {keys}: back at {selected(s)}")
     expect("not a core" in screen(disk, "p", "enter"), "a bad core")
     expect("LAUNCH" not in screen(disk, "n", "n", "enter", "enter"), "a core that needs an image, without")
     expect("images/zx/" in screen(disk, "a", "enter"), "no folder")

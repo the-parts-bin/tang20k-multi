@@ -23,3 +23,18 @@ what = "cores/pcxt: PCXTROM2, then 48 KB for C0000-CBFFF and 64 KB for F0000-FFF
 at = 0x120000
 size = 0x020000
 what = "cores/pcat: PCATROM2, then 48 KB for C0000-CBFFF and 64 KB for F0000-FFFFF"
+
+[launcher]
+at = 0x140000
+size = 0x080000
+what = "cores/launcher: the graphical menu program (its bitstream goes where the ui one is)"
+
+[atarist_rom]
+at = 0x1c0000
+size = 0x040000
+what = "cores/atarist: its TOS, 192 or 256 KB"
+
+[amiga_rom]
+at = 0x200000
+size = 0x100000
+what = "cores/amiga: its Kickstart, 512 KB for F80000 and 512 KB for E00000"

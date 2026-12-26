@@ -2,10 +2,11 @@ create_clock -name clk_osc -period 37.037 -waveform {0 18.518} [get_ports {ext_c
 
 // pll_video (rtl/top.sv): clk_tmds = 27 * 14 / 3 = 126 MHz, the TMDS
 // serialisers' fast clock; clk = clk_tmds / 5 = 25.2 MHz through a CLKDIV, the
-// picture's; clk_usb = clk_tmds / 10.5 = 12 MHz.
+// picture's.
 create_generated_clock -name clk_tmds -source [get_ports {ext_clk}] -master_clock clk_osc -multiply_by 14 -divide_by 3 [get_pins {pll_video_inst/rpll_inst/CLKOUT}]
 create_generated_clock -name clk -source [get_pins {pll_video_inst/rpll_inst/CLKOUT}] -master_clock clk_tmds -divide_by 5 [get_pins {clk_div/CLKOUT}]
-create_generated_clock -name clk_usb -source [get_pins {pll_video_inst/rpll_inst/CLKOUT}] -master_clock clk_tmds -multiply_by 2 -divide_by 21 [get_pins {usb_div/CLKOUT}]
+// The USB host's 48 MHz, from the MS5351
+create_clock -name clk_usb -period 20.833 [get_ports {clk_usb}]
 
 // pll_nes: clk_mem = 27 * 12 / 5 = 64.8 MHz, clk_nes a third of it
 create_generated_clock -name clk_mem -source [get_ports {ext_clk}] -master_clock clk_osc -multiply_by 12 -divide_by 5 [get_pins {pll_nes_inst/rpll_inst/CLKOUT}]

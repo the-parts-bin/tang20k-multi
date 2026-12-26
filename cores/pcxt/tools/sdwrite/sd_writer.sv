@@ -75,7 +75,7 @@ module sd_writer #(
         .clk(clk), .rst(rst),
         .sd_clk(sd_clk), .sd_cs_n(sd_cs_n), .sd_mosi(sd_mosi), .sd_miso(sd_miso),
         .sectors(sectors), .init_done(init_done), .card_ok(card_ok),
-        .m_req(m_req), .m_write(m_write), .m_count(m_count), .m_lba(m_lba),
+        .save_base(32'd0), .m_req(m_req), .m_write(m_write), .m_count(m_count), .m_lba(m_lba),
         .m_done(m_done), .m_err(m_err), .m_idle(m_idle),
         .m_addr(m_addr), .m_we(m_we), .m_wdata(m_wdata), .m_rdata(m_rdata),
         .dbg_st()

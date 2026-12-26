@@ -25,5 +25,7 @@ int clockgen_request_save(void);
 void clockgen_get(uint8_t out, clk_status_t *st);
 bool clockgen_busy(void);
 void clockgen_release_clk2(void);
+/* Main loop: outputs 0 and 1 at these for a core, or, 0, as at power-up. Not saved. */
+int clockgen_core(uint32_t hz0, uint32_t hz1);
 /* Last I2C apply result: 0 ok, <0 error (e.g. chip not responding). */
 int clockgen_last_result(void);

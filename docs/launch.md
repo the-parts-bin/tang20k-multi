@@ -29,6 +29,25 @@ A core's `.cst` must place the four LUTs, whose path depends on the core:
 
 The bitstream must not be compressed by Gowin (`-bit_compress`).
 
+## Saves
+
+A core can have 32 bits more, in two LUTs (`launch_save_rom`, at `R20C20[2][A]`
+and `[2][B]`): the first block of a second file, for what a game saves; 0 means that
+there is none. `sd_card.sv` leads requests with bit 31 of the block number set
+to it.
+
+`mkcore.py --save SIZE` says that the core wants one. When a core is started
+with an image by name, the BL616 looks for `saves/FOLDER/NAME.sav`, FOLDER being
+the images', and makes it, SIZE bytes of zeros in one piece, if it isn't there.
+`--save-if BYTE:MASK` limits that to images with one of those bits set in their first block
+(for the NES `6:2`, the header's battery).
+
+That is all the BL616 ever writes to the filesystem (`xf_create` in
+[firmware/src/exfat.c](../firmware/src/exfat.c)): a new file, and directories for
+it. It writes nothing to a filesystem that is marked as not unmounted, and the
+directory's entry last. `firmware/tests/host/exfat_new.py` checks the results with
+Linux and fsck.exfat, also with the power going off after each write.
+
 ## The way back
 
 Button S2 is on the FPGA, so the core passes it on: `attn_n`, pin 86, goes to
@@ -43,12 +62,13 @@ the JTAG pins.
 ## The core's file
 
 `make core` (tools/mkcore.py) packs a bitstream as `.t20`: a 1 KB header with
-the patch table, checksums and name (`core_hdr_t` in
+the patch table, checksums and name (1.5 KB for a core with saves; `core_hdr_t` in
 [firmware/src/core_image.h](../firmware/src/core_image.h)), then the bitstream
 in LZMA with a 4 KB window. The BL616 holds the whole file in RAM, at most 400 KB,
 unpacks it once to check it before it touches the FPGA, and again into the FPGA
 with the parameters patched in. `mkcore.py --images` names the folder that
-the menu lists for the core; with `--need-image` it doesn't offer the whole card.
+the menu lists for the core; `--clock HZ` and `--clock0 HZ` have the BL616 set outputs 1 and 0 of the board's
+clock generator (FPGA pins 11 and 10) before it loads the core, else that is as it was at power-up; with `--need-image` it doesn't offer the whole card.
 
     tools/tang20k_ops.py launch CORE.t20 --image BASE,SECTORS
     tools/tang20k_ops.py launch-file cores/pcxt.t20 --image images/dos.img
@@ -56,7 +76,7 @@ the menu lists for the core; with `--need-image` it doesn't offer the whole card
 
 The last two have the BL616 read the core's file from the card as well: by name
 from the first exFAT partition ([firmware/src/exfat.c](../firmware/src/exfat.c),
-read only), or from where it is told. `launch-file` takes the image by name too;
+which only writes for saves), or from where it is told. `launch-file` takes the image by name too;
 it must be in one piece, because all the core gets is where it starts and how
 long it is. While a core
 is being sent, the debugger port (JTAG) waits: its reply buffer is in use.

@@ -3,7 +3,7 @@
 // the BL616's firmware (firmware/src/menu.c), which also reads the SD card,
 // straight through here as with cores/sdbridge.
 //
-// Clocks: as in cores/pcxt/rtl/top.sv.
+// Clocks: the picture's as in cores/pcxt/rtl/top.sv; 48 MHz for the USB host.
 //
 // Buttons: S1 moves down, S2 is Enter, for want of a keyboard.
 //
@@ -31,7 +31,7 @@ module top (
     output wire        sd_dat1,
     output wire        sd_dat2,
 
-    // USB, low speed: D- and D+ of two ports, with the host's pull-downs
+    // USB: D- and D+ of two ports, with the host's pull-downs
     inout  wire        usb_dm,
     inout  wire        usb_dp,
     inout  wire        usb2_dm,
@@ -59,7 +59,7 @@ module top (
     CLKDIV #(.DIV_MODE("5"), .GSREN("false")) clk_div (
         .HCLKIN(clk_tmds), .RESETN(1'b1), .CALIB(1'b0), .CLKOUT(clk)
     );
-    pll_usb pll_usb_inst (.clkoutd(clk_usb), .lock(lock_usb), .clkin(ext_clk));
+    pll_usb48 pll_usb_inst (.clkout(clk_usb), .lock(lock_usb), .clkin(ext_clk));
 
     // Reset for a few milliseconds after power-up
     logic [16:0] rst_cnt = 0;
@@ -75,62 +75,16 @@ module top (
             rst <= 0;
 
     // ---------------------------------------------------------------------
-    // USB host: two ports, a keyboard or a mouse on each. The core runs on
-    // its 12 MHz; a report crosses to clk as a toggle, its bytes holding
-    // still until the next transaction (11 us or more).
+    // USB host: two ports, a keyboard or a gamepad on each
 
-    logic [13:0] usb_frame = 0;         // the core's 1 ms frame timer
-    wire         usb_sof = usb_frame == 14'd12001;
-    always_ff @(posedge clk_usb)
-        usb_frame <= usb_sof ? 14'd0 : usb_frame + 1'b1;
-
-    wire         usb_rst_src = rst || !lock_usb;
-    logic  [1:0] usb_rst_s = 0;
-    always_ff @(posedge clk_usb or posedge usb_rst_src)
-        if (usb_rst_src)
-            usb_rst_s <= 0;
-        else
-            usb_rst_s <= {usb_rst_s[0], 1'b1};
-    wire         usb_rst_n = usb_rst_s[1];
-
-    wire  [9:0] usb_rom_adr;
-    wire  [3:0] usb_rom_data, usb_typ;
-    wire        usb_report, usb_report_port;
-    wire [47:0] usb_rpt;
-    usb_hid_host_rom usb_rom (.clk(clk_usb), .adr(usb_rom_adr), .data(usb_rom_data));
-    usb_hid_host usb (
-        .usbclk(clk_usb), .usbrst_n({usb_rst_n, usb_rst_n}), .sof(usb_sof),
-        .usb_dm0(usb_dm), .usb_dp0(usb_dp), .usb_dm1(usb2_dm), .usb_dp1(usb2_dp),
-        .typ(usb_typ), .report(usb_report), .report_port(usb_report_port), .conerr(),
-        .rpt(usb_rpt), .dbg_ukp(),
-        .rom_adr(usb_rom_adr), .rom_data(usb_rom_data)
+    wire  [3:0] typ;
+    wire        rpt_valid, rpt_port;
+    wire [55:0] rpt;
+    usb8_host usb (
+        .clk48(clk_usb), .rst(rst || !lock_usb),
+        .usb_dm(usb_dm), .usb_dp(usb_dp), .usb2_dm(usb2_dm), .usb2_dp(usb2_dp),
+        .clk(clk), .typ(typ), .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt)
     );
-
-    logic usb_toggle, usb_port_r;
-    always_ff @(posedge clk_usb or negedge usb_rst_n)
-        if (!usb_rst_n)
-            usb_toggle <= 0;
-        else if (usb_report) begin
-            usb_toggle <= !usb_toggle;
-            usb_port_r <= usb_report_port;
-        end
-
-    logic  [2:0] tog_s;
-    logic  [3:0] typ_s1, typ_s2;
-    logic        rpt_valid, rpt_port;
-    logic [47:0] rpt;
-    always_ff @(posedge clk) begin
-        tog_s <= {tog_s[1:0], usb_toggle};
-        typ_s1 <= usb_typ;
-        typ_s2 <= typ_s1;
-        rpt_valid <= tog_s[2] != tog_s[1];
-        if (tog_s[2] != tog_s[1]) begin
-            rpt <= usb_rpt;
-            rpt_port <= usb_port_r;
-        end
-        if (rst)
-            rpt_valid <= 0;
-    end
 
     // ---------------------------------------------------------------------
     // The link and the screen
@@ -140,7 +94,7 @@ module top (
     wire [23:0] rgb;
     link link (
         .clk(clk), .rst(rst), .rxd(rxd), .txd(txd), .rx_valid(rx_valid), .rx(rx),
-        .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt), .typ(typ_s2), .btn(btn)
+        .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt[47:0]), .typ(typ), .btn(btn)
     );
     term term (
         .clk(clk), .rst(rst), .rx_valid(rx_valid), .rx(rx),
@@ -173,7 +127,7 @@ module top (
     ELVDS_OBUF tmds_r (.I(tmds_ser[2]), .O(tmds_data_p[2]), .OB(tmds_data_n[2]));
     ELVDS_OBUF tmds_c (.I(tmds_clk_ser), .O(tmds_clk_p), .OB(tmds_clk_n));
 
-    assign led = ~{1'b0, typ_s2 != 0, 3'b000, !spi_csn};
+    assign led = ~{1'b0, typ != 0, 3'b000, !spi_csn};
 endmodule
 
 `default_nettype wire

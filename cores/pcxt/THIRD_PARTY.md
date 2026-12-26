@@ -44,7 +44,6 @@ it statically. With x264 in it the tool's binary is under the GPL.
 | Files | From | Licence |
 |---|---|---|
 | `rtl/hdmi/` except `hdmi_out.sv` | Sameer Puri's HDMI encoder, [hdl-util/hdmi](https://github.com/hdl-util/hdmi), as the m20 core carries it (the TMDS encoder in pipeline stages, the serialisers Gowin's), with the packets' constants for this picture and the clock regeneration packet's rate changed | MIT or Apache-2.0 (`rtl/hdmi/LICENSE-*`) |
-| `rtl/usb/` | nand2mario's [usb_hid_host](https://github.com/nand2mario/usb_hid_host) `678b013`, with the m9b/m20 core's changes (two ports, raw reports; listed at the top of `usb_hid_host.v`) | Apache-2.0 (`rtl/usb/LICENSE`) |
 | `tools/gw_sh.sh` | the m20 core | this project's |
 
 ## From our own projects

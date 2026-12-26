@@ -90,7 +90,13 @@ INS_LOC "sys/reader/card/launch/r0" R20C20[0][A];
 INS_LOC "sys/reader/card/launch/r1" R20C20[0][B];
 INS_LOC "sys/reader/card/launch/r2" R20C20[1][A];
 INS_LOC "sys/reader/card/launch/r3" R20C20[1][B];
+INS_LOC "sys/save/launch/s0" R20C20[2][A];
+INS_LOC "sys/save/launch/s1" R20C20[2][B];
 
 // Button S2, passed on to the BL616 (its GPIO0)
 IO_LOC  "attn_n" 86;
 IO_PORT "attn_n" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+
+// The MS5351 clock generator's output 1, 48 MHz for the USB host
+IO_LOC  "clk_usb" 11;
+IO_PORT "clk_usb" IO_TYPE=LVCMOS33 PULL_MODE=NONE;

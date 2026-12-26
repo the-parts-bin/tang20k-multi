@@ -6,7 +6,7 @@ set cache [expr {[info exists ::env(PC_CACHE)] ? $::env(PC_CACHE) : "cache"}]
 foreach f [concat \
     [glob $cache/jtopl/hdl/*.v] \
     [glob rtl/*.sv rtl/*/*.sv rtl/*/*.v] \
-    [glob ../../rtl/*/*.sv ../../rtl/*/*.v]] {
+    [glob ../../rtl/{hdmi,launch,pc,storage,usb8}/*.{sv,v}]] {
     add_file $f
 }
 add_file top.cst

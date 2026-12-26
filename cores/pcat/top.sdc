@@ -9,7 +9,7 @@ create_clock -name clk_ref -period 39.683 -waveform {0 19.841} [get_ports {clk_r
 // machine's: declared as they are (against 105 and 52.5 MHz the placement
 // of the current logic came out worse; which target places best changes
 // with the design). They must meet 100.8 and 50.4 (build.sh checks).
-// pll_video's 42 MHz / 3.5: 12 MHz for the USB host core.
+// clk_usb: 48 MHz from the MS5351's output 0 (pin 10), the USB host's.
 create_generated_clock -name clk_tmds -source [get_ports {clk_ref}] -master_clock clk_ref -multiply_by 5 [get_pins {pll_video_inst/rpll_inst/CLKOUT}]
 create_generated_clock -name clk -source [get_pins {pll_video_inst/rpll_inst/CLKOUT}] -master_clock clk_tmds -divide_by 5 [get_pins {clk_div/CLKOUT}]
 create_generated_clock -name clk_mem -source [get_ports {clk_ref}] -master_clock clk_ref -multiply_by 4 [get_pins {pll_main_inst/rpll_inst/CLKOUT}]
@@ -17,7 +17,7 @@ create_generated_clock -name clk_mem -source [get_ports {clk_ref}] -master_clock
 // nor a CLKDIV: their edges lag CLKOUT's, as the board showed, which the
 // timing tools don't know.)
 create_generated_clock -name clk_cpu -source [get_pins {pll_main_inst/rpll_inst/CLKOUT}] -master_clock clk_mem -divide_by 2 [get_pins {pll_main_inst/rpll_inst/CLKOUTD}]
-create_generated_clock -name clk_usb -source [get_pins {pll_video_inst/rpll_inst/CLKOUT}] -master_clock clk_tmds -multiply_by 2 -divide_by 21 [get_pins {usb_div/CLKOUT}]
+create_clock -name clk_usb -period 20.833 [get_ports {clk_usb}]
 
 // The clocks meet through synchronisers (rtl/top.sv, rtl/pc_sys.sv,
 // rtl/mem/sdram_bridge.sv, rtl/video/vga.sv); the serialisers take clk's

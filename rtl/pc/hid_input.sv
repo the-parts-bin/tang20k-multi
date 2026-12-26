@@ -1,4 +1,4 @@
-// USB keyboard and mouse reports (the boot protocol's, from usb_hid_host)
+// USB keyboard and mouse reports (the boot protocol's, from rtl/usb8)
 // to what the PC has: the XT keyboard's scan codes and a Microsoft serial
 // mouse's bytes.
 //

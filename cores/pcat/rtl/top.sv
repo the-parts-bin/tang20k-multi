@@ -2,10 +2,9 @@
 // pins around rtl/pc_sys.sv.
 //
 // Clocks: the reference is 25.2 MHz from the board's MS5351 clock
-// generator, its output 1 (pin 11; off as shipped: set it once per board in
-// the BL616's console, `pll_clk O1=25200K -s`, or with tang20k-fw's
-// tools/tang20k_clk.py set 1 25.2M --save: github.com/the-parts-bin/
-// tang20k-fw), not the 27 MHz oscillator,
+// generator, its output 1 (pin 11), and the USB host's 48 MHz its output 0
+// (pin 10). Both are off as shipped: our loader sets them as it loads the
+// core (docs/launch.md: clock1, clock0). The reference isn't the 27 MHz oscillator,
 // from which no PLL makes 100.8 MHz (27 * 56 / 15: a 1.8 MHz PFD, below
 // the 3 MHz minimum). pll_video makes 126 MHz from it, the TMDS
 // serialisers' fast clock; clk, 25.2 MHz, is that through a CLKDIV / 5 (the
@@ -15,8 +14,7 @@
 // SDRAM's clock pin's); clk_cpu, the machine's, is the PLL's CLKOUTD, clk_mem
 // / 2 (50.4 MHz, twice the dot clock), its edges on clk_mem's rising ones (the board's phase probe:
 // the PLL's divide by 3 and a CLKDIV / 2 lag, which the timing tools don't
-// know). The USB host core's 12 MHz is pll_video's
-// divide by 3 (42 MHz) through a CLKDIV / 3.5. The
+// know). The
 // machine and the SDRAM controller cross synchronously
 // (rtl/mem/sdram_bridge.sv); the dot clock and the USB core's through
 // synchronisers (rtl/video/vga.sv, rtl/pc_sys.sv).
@@ -31,6 +29,7 @@
 
 module top (
     input  wire        clk_ref,     // 25.2 MHz, the MS5351's output 1 (see above)
+    input  wire        clk_usb,     // 48 MHz, its output 0
     input  wire        reset,       // button S1, active high
     input  wire        dump,        // button S2: back to the menu when held
     input  wire        rxd,         // serial port (the BL616's USB): the PC's link,
@@ -52,7 +51,7 @@ module top (
     output wire        sd_dat1,
     output wire        sd_dat2,
 
-    // USB, low speed: D- and D+ of two ports, with the host's pull-downs
+    // USB: D- and D+ of two ports, with the host's pull-downs
     inout  wire        usb_dm,
     inout  wire        usb_dp,
     inout  wire        usb2_dm,
@@ -82,20 +81,15 @@ module top (
     // ---------------------------------------------------------------------
     // Clocks and reset
 
-    wire clk_tmds, clk_v42, clk, clk_mem, clk_cpu, clk_usb, lock_video, lock_main;
+    wire clk_tmds, clk, clk_mem, clk_cpu, lock_video, lock_main;
 
-    pll_video pll_video_inst (.clkout(clk_tmds), .clkoutd3(clk_v42), .lock(lock_video),
+    pll_video pll_video_inst (.clkout(clk_tmds), .clkoutd3(), .lock(lock_video),
                               .clkin(clk_ref));
-    // (the USB core's 12 MHz: 42 / 3.5)
-    CLKDIV #(.DIV_MODE("3.5"), .GSREN("false")) usb_div (
-        .HCLKIN(clk_v42), .RESETN(1'b1), .CALIB(1'b0), .CLKOUT(clk_usb)
-    );
     CLKDIV #(.DIV_MODE("5"), .GSREN("false")) clk_div (
         .HCLKIN(clk_tmds), .RESETN(1'b1), .CALIB(1'b0), .CLKOUT(clk)
     );
     pll_main pll_main_inst (.clkout(clk_mem), .clkoutd(clk_cpu), .clkoutd3(),
                              .lock(lock_main), .clkin(clk_ref));
-
 
     // Reset for a few milliseconds after power-up and the button's release
     // (which this debounces too)
@@ -136,62 +130,16 @@ module top (
     endgenerate
 
     // ---------------------------------------------------------------------
-    // USB host: two ports, a keyboard or a mouse on each. The core runs on
-    // its 12 MHz; a report crosses to clk_cpu as a toggle, its bytes holding
-    // still until the next transaction (11 us or more).
+    // USB host: two ports, a keyboard, a mouse or a gamepad on each
 
-    logic [13:0] usb_frame = 0;         // the core's 1 ms frame timer
-    wire         usb_sof = usb_frame == 14'd12001;
-    always_ff @(posedge clk_usb)
-        usb_frame <= usb_sof ? 14'd0 : usb_frame + 1'b1;
-
-    wire         usb_rst_src = rst || !lock_video;
-    logic  [1:0] usb_rst_s = 0;
-    always_ff @(posedge clk_usb or posedge usb_rst_src)
-        if (usb_rst_src)
-            usb_rst_s <= 0;
-        else
-            usb_rst_s <= {usb_rst_s[0], 1'b1};
-    wire         usb_rst_n = usb_rst_s[1];
-
-    wire  [9:0] usb_rom_adr;
-    wire  [3:0] usb_rom_data, usb_typ;
-    wire        usb_report, usb_report_port;
-    wire [47:0] usb_rpt;
-    usb_hid_host_rom usb_rom (.clk(clk_usb), .adr(usb_rom_adr), .data(usb_rom_data));
-    usb_hid_host usb (
-        .usbclk(clk_usb), .usbrst_n({usb_rst_n, usb_rst_n}), .sof(usb_sof),
-        .usb_dm0(usb_dm), .usb_dp0(usb_dp), .usb_dm1(usb2_dm), .usb_dp1(usb2_dp),
-        .typ(usb_typ), .report(usb_report), .report_port(usb_report_port), .conerr(),
-        .rpt(usb_rpt), .dbg_ukp(),
-        .rom_adr(usb_rom_adr), .rom_data(usb_rom_data)
+    wire  [3:0] typ;
+    wire        rpt_valid, rpt_port;
+    wire [55:0] rpt;
+    usb8_host usb (
+        .clk48(clk_usb), .rst(rst),
+        .usb_dm(usb_dm), .usb_dp(usb_dp), .usb2_dm(usb2_dm), .usb2_dp(usb2_dp),
+        .clk(clk_cpu), .typ(typ), .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt)
     );
-
-    logic usb_toggle, usb_port_r;
-    always_ff @(posedge clk_usb or negedge usb_rst_n)
-        if (!usb_rst_n)
-            usb_toggle <= 0;
-        else if (usb_report) begin
-            usb_toggle <= !usb_toggle;
-            usb_port_r <= usb_report_port;
-        end
-
-    logic  [2:0] tog_s;
-    logic  [3:0] typ_s1, typ_s2;
-    logic        rpt_valid, rpt_port;
-    logic [47:0] rpt;
-    always_ff @(posedge clk_cpu) begin
-        tog_s <= {tog_s[1:0], usb_toggle};
-        typ_s1 <= usb_typ;
-        typ_s2 <= typ_s1;
-        rpt_valid <= tog_s[2] != tog_s[1];
-        if (tog_s[2] != tog_s[1]) begin
-            rpt <= usb_rpt;
-            rpt_port <= usb_port_r;
-        end
-        if (rst)
-            rpt_valid <= 0;
-    end
 
     // ---------------------------------------------------------------------
     // The system
@@ -209,7 +157,7 @@ module top (
         .flash_clk(flash_clk), .flash_cs_n(flash_cs_n), .flash_mosi(flash_mosi),
         .flash_miso(flash_miso),
         .sdc_clk(sd_clk), .sdc_cs_n(sd_cs_n), .sdc_mosi(sd_mosi), .sdc_miso(sd_miso),
-        .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt), .typ(typ_s2),
+        .rpt_valid(rpt_valid), .rpt_port(rpt_port), .rpt(rpt[47:0]), .typ(typ),
         .tmds(tmds),
         .vid_hs(), .vid_vs(), .vid_blank(), .vid_rgb(),
         .aud_valid(), .aud_l(), .aud_r(),
@@ -251,8 +199,8 @@ module top (
     logic [3:0] typ_d = 0;
     logic [25:0] usb_t = 0;
     always_ff @(posedge clk_cpu) begin
-        typ_d <= typ_s2;
-        if ((typ_s2[1:0] != 2'd0 && typ_d[1:0] == 2'd0) || (typ_s2[3:2] != 2'd0 && typ_d[3:2] == 2'd0))
+        typ_d <= typ;
+        if ((typ[1:0] != 2'd0 && typ_d[1:0] == 2'd0) || (typ[3:2] != 2'd0 && typ_d[3:2] == 2'd0))
             usb_t <= 26'd50_400_000;   // (a second of clk_cpu)
         else if (usb_t != 0)
             usb_t <= usb_t - 1'b1;

@@ -3,7 +3,10 @@
 // output, controllers. As nestang_top.sv connects them, less its menu.
 `default_nettype none
 
-module nes_sys (
+module nes_sys #(
+    parameter int SAVE_QUIET = 21_600_000,
+    parameter int SAVE_LATEST = 216_000_000
+) (
     input  wire         clk,            // 21.6 MHz
     input  wire         fclk,           // three times that, in phase
     input  wire         rst,
@@ -33,6 +36,8 @@ module nes_sys (
     output wire         aud_valid,
     output wire  [15:0] aud,
 
+    input  wire         flush,          // write what there is to save now
+    output wire         saving,
     output logic        running,
     output logic        fault           // no game: not an NES file, or one that is cut short
 );
@@ -41,7 +46,8 @@ module nes_sys (
 
     wire        loading, rom_valid, eof, ram_busy;
     wire  [7:0] rom_data;
-    logic       loading_r, ready;
+    logic       loading_r, loaded, bad;
+    wire        ready, save_fault;
     logic [3:0] settle;
     wire        ld_write, ld_done, ld_error;
     wire [21:0] ld_addr;
@@ -53,7 +59,9 @@ module nes_sys (
     rom_reader reader (
         .clk(clk), .rst(rst || ram_busy),
         .sd_clk(sd_clk), .sd_cs_n(sd_cs_n), .sd_mosi(sd_mosi), .sd_miso(sd_miso),
-        .loading(loading), .data(rom_data), .valid(rom_valid), .stop(loader_done), .eof(eof)
+        .loading(loading), .data(rom_data), .valid(rom_valid), .stop(loader_done), .eof(eof),
+        .save_base(save_base), .s_req(s_req), .s_write(s_write), .s_sec(s_sec), .s_done(s_done),
+        .s_err(s_err), .s_idle(s_idle), .s_addr(s_addr), .s_we(s_we), .s_wdata(s_wdata), .rdata(s_rdata)
     );
     GameLoader loader (
         .clk(clk), .reset(rst || (loading && !loading_r)), .downloading(loading),
@@ -64,6 +72,30 @@ module nes_sys (
         .rom_loaded()
     );
 
+    // What it saves
+    wire [21:0] cpu_a, ppu_a;
+    wire        cpu_rd, cpu_wr, ppu_rd, ppu_wr;
+    wire  [7:0] cpu_q, cpu_d, ppu_q, ppu_d;
+    wire [31:0] save_base;
+    wire        s_req, s_write, s_done, s_err, s_idle, s_we, sv_wr;
+    wire  [3:0] s_sec;
+    wire  [8:0] s_addr;
+    wire  [7:0] s_wdata, s_rdata, sv_data;
+    wire [12:0] sv_addr;
+    wire [20:1] rv_addr;
+    wire [15:0] rv_din, rv_dout;
+    wire  [1:0] rv_ds;
+    wire        rv_we, rv_req;
+    nes_save #(.QUIET(SAVE_QUIET), .LATEST(SAVE_LATEST)) save (
+        .clk(clk), .rst(rst), .start(loaded), .battery(flags[25]), .ready(ready), .fault(save_fault),
+        .writing(saving), .flush(flush), .save_base(save_base),
+        .m_req(s_req), .m_write(s_write), .sec(s_sec), .m_done(s_done), .m_err(s_err), .m_idle(s_idle),
+        .m_addr(s_addr), .m_we(s_we), .m_wdata(s_wdata), .m_rdata(s_rdata),
+        .ld_wr(sv_wr), .ld_addr(sv_addr), .ld_data(sv_data),
+        .cpu_wr(cpu_wr), .cpu_a(cpu_a), .cpu_d(cpu_d),
+        .rv_addr(rv_addr), .rv_din(rv_din), .rv_ds(rv_ds), .rv_we(rv_we), .rv_req(rv_req), .rv_dout(rv_dout)
+    );
+
     // To the SDRAM for two clocks: one of them is a clkref
     logic        wr, wr_r;
     logic [21:0] wr_addr;
@@ -72,23 +104,28 @@ module nes_sys (
     wire         halt = !ready || reset_btn;
     always_ff @(posedge clk) begin
         loading_r <= loading;
-        wr <= ld_write || wr_r;
-        wr_r <= ld_write;
+        wr <= ld_write || sv_wr || wr_r;
+        wr_r <= ld_write || sv_wr;
         if (ld_write) begin
             wr_addr <= ld_addr;
             wr_data <= ld_data;
         end
+        if (sv_wr) begin
+            wr_addr <= {9'b11_1100_000, sv_addr};
+            wr_data <= sv_data;
+        end
         if (loader_done) begin
             flags <= ld_flags;
-            fault <= ld_error;
+            bad <= ld_error;
             settle <= ld_error ? 4'd0 : 4'd15;
         end
         if (settle != 0)
             settle <= settle - 1'b1;    // (the last byte is still being written)
         if (settle == 4'd1)
-            ready <= 1;
-        if (eof && !ready && settle == 0)
-            fault <= 1;
+            loaded <= 1;
+        if (eof && !loaded && settle == 0)
+            bad <= 1;
+        fault <= bad || save_fault;
 
         // The SDRAM's cycles begin with the machine's
         clkref <= !clkref;
@@ -96,8 +133,9 @@ module nes_sys (
         if (stop_nes && !halt)
             clkref <= 1;
         if (rst) begin
-            ready <= 0;
+            loaded <= 0;
             settle <= 0;
+            bad <= 0;
             fault <= 0;
             stop_nes <= 1;
         end
@@ -115,9 +153,6 @@ module nes_sys (
     logic [7:0] joy1, joy2;
     logic [1:0] joy_clk_r;
     wire  [7:0] pad1, pad2;
-    wire [21:0] cpu_a, ppu_a;
-    wire        cpu_rd, cpu_wr, ppu_rd, ppu_wr;
-    wire  [7:0] cpu_q, cpu_d, ppu_q, ppu_d;
 
     NES nes (
         .clk(clk), .reset_nes(stop_nes), .cold_reset(1'b0), .sys_type(2'd0), .nes_div(),
@@ -145,8 +180,8 @@ module nes_sys (
         .addrA(ppu_a), .weA(ppu_wr), .dinA(ppu_d), .oeA(ppu_rd), .doutA(ppu_q),
         .addrB(ready ? cpu_a : wr_addr), .weB(ready ? cpu_wr : wr),
         .dinB(ready ? cpu_d : wr_data), .oeB(ready && cpu_rd), .doutB(cpu_q),
-        .rv_addr(20'd0), .rv_din(16'd0), .rv_ds(2'd0), .rv_dout(), .rv_req(1'b0), .rv_req_ack(),
-        .rv_we(1'b0)
+        .rv_addr(rv_addr), .rv_din(rv_din), .rv_ds(rv_ds), .rv_dout(rv_dout), .rv_req(rv_req), .rv_req_ack(),
+        .rv_we(rv_we)
     );
 
     // The controllers' shift registers

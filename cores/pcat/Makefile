@@ -44,7 +44,7 @@ bitstream:
 core: build/pcat.t20
 build/pcat.t20: impl/pnr/pcat.fs ../../tools/mkcore.py
 	mkdir -p build
-	../../tools/mkcore.py impl/pnr/pcat.fs $@ --name pcat --attn --images pc
+	../../tools/mkcore.py impl/pnr/pcat.fs $@ --name pcat --attn --images pc --clock 25200000 --clock0 48000000
 
 sim: build/roms.bin
 	$(MAKE) -C sim boot

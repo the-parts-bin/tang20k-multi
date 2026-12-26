@@ -10,7 +10,7 @@ foreach f [concat rtl/config.sv \
     $n/mappers/MMC1.sv $n/mappers/MMC2.sv $n/mappers/MMC3.sv $n/mappers/MMC5.sv \
     $n/mappers/Namco.sv $n/mappers/Sachen.sv $n/mappers/Sunsoft.sv \
     [lsearch -all -inline -not [glob rtl/*.sv] rtl/config.sv] rtl/gowin/pll_video.v \
-    [glob ../../rtl/hdmi/*.sv ../../rtl/usb/*.v ../../rtl/launch/*.sv ../../rtl/storage/*.sv]] {
+    [glob ../../rtl/hdmi/*.sv ../../rtl/usb8/*.sv ../../rtl/launch/*.sv ../../rtl/storage/*.sv]] {
     add_file $f
 }
 add_file top.cst

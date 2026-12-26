@@ -1,11 +1,14 @@
 // The game's file from the SD card, byte after byte: the launch parameters
 // say where it is (rtl/storage/sd_card.sv). It starts after reset, reads until
-// stop, and once more from the start should the card fail in between.
+// stop, and once more from the start should the card fail in between. After
+// that the card is nes_save.sv's (s_*).
 `default_nettype none
 
 module rom_reader #(
     parameter int CLK_HZ = 21_600_000,
-    parameter int GAP = 16              // clocks for each byte
+    parameter int GAP = 16,             // clocks for each byte
+    parameter int SEC_BITS = 4,         // of a save's sector
+    parameter int SAVE_SECTORS = 16
 ) (
     input  wire         clk,
     input  wire         rst,
@@ -19,11 +22,22 @@ module rom_reader #(
     output logic  [7:0] data,
     output logic        valid,          // a clock for each byte
     input  wire         stop,           // that was enough
-    output logic        eof             // the file ended without that
+    output logic        eof,            // the file ended without that
+    output wire  [27:0] sectors,        // its size, once loading
+
+    input  wire  [31:0] save_base,
+    input  wire         s_req,
+    input  wire         s_write,
+    input  wire  [SEC_BITS-1:0] s_sec,
+    output wire         s_done,
+    output wire         s_err,
+    output wire         s_idle,
+    input  wire   [8:0] s_addr,
+    input  wire         s_we,
+    input  wire   [7:0] s_wdata,
+    output wire   [7:0] rdata
 );
-    wire  [27:0] sectors;
     wire         card_ok, done, err, idle;
-    wire   [7:0] rdata;
     logic        req;
     logic [27:0] lba;
     logic [11:0] a;
@@ -31,16 +45,22 @@ module rom_reader #(
     wire  [27:0] left = sectors - lba;
     wire   [3:0] count = left >= 28'd8 ? 4'd8 : left[3:0];
 
-    sd_card #(.CLK_HZ(CLK_HZ)) card (
+    enum logic [2:0] {START, ASK, WAIT, SEND, NEXT, END} st;
+    wire         over = st == END;
+    assign s_done = over && done;
+    assign s_err = err;
+    assign s_idle = over && idle;
+
+    sd_card #(.CLK_HZ(CLK_HZ), .SAVE_SECTORS(SAVE_SECTORS)) card (
         .clk(clk), .rst(rst),
         .sd_clk(sd_clk), .sd_cs_n(sd_cs_n), .sd_mosi(sd_mosi), .sd_miso(sd_miso),
         .sectors(sectors), .init_done(), .card_ok(card_ok),
-        .m_req(req), .m_write(1'b0), .m_count(count), .m_lba({4'd0, lba}),
+        .save_base(save_base),
+        .m_req(over ? s_req : req), .m_write(over && s_write), .m_count(over ? 4'd1 : count),
+        .m_lba(over ? {1'b1, {(31 - SEC_BITS){1'b0}}, s_sec} : {4'd0, lba}),
         .m_done(done), .m_err(err), .m_idle(idle),
-        .m_addr(a), .m_we(1'b0), .m_wdata(8'd0), .m_rdata(rdata), .dbg_st()
+        .m_addr(over ? {3'd0, s_addr} : a), .m_we(over && s_we), .m_wdata(s_wdata), .m_rdata(rdata), .dbg_st()
     );
-
-    enum logic [2:0] {START, ASK, WAIT, SEND, NEXT, END} st;
 
     always_ff @(posedge clk) begin
         valid <= 0;

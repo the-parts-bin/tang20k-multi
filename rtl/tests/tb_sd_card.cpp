@@ -33,7 +33,7 @@ static void tick()
 }
 static void reset()
 {
-	d->rst = 1; d->m_req = 0; d->m_we = 0;
+	d->rst = 1; d->save_base = 0; d->m_req = 0; d->m_we = 0;
 	for (int i = 0; i < 20; i++) tick();
 	d->rst = 0;
 	for (int i = 0; i < 9000000 && !d->card_ok; i++) tick();
@@ -94,6 +94,28 @@ int main()
 			CHECK(!request(3, 1, false));
 			CHECK(rd(5) == pat(base + 3, 5) );
 			CHECK(d->sectors == size);              // (after the card's new start)
+		}
+		// the file for saves: bit 31 leads there, if there is one, and only with an image
+		CHECK(!IMG_SIZE || request(0x80000000u, 1, true));
+		const uint32_t sb = 9000;
+		d->save_base = sb;
+		if (IMG_SIZE) {
+			before = card.image;
+			CHECK(!request(0x80000003u, 1, false));
+			for (int i = 0; i < 512; i++) CHECK(rd(i) == pat(sb + 3, i));
+			for (int i = 0; i < 512; i++) { d->m_addr = i; d->m_wdata = i * 5 ^ 0x33; d->m_we = 1; tick(); }
+			d->m_we = 0;
+			CHECK(!request(0x8000000fu, 1, true));
+			for (int i = 0; i < 512; i++) before[(sb + 15) * 512 + i] = i * 5 ^ 0x33;
+			CHECK(request(0x80000010u, 1, true));
+			CHECK(request(0xffffffffu, 1, true));
+			CHECK(!request(3, 1, false));
+			CHECK(rd(5) == pat(base + 3, 5));
+			CHECK(card.image == before);
+		} else {
+			before = card.image;
+			CHECK(!sdhc || request(0x80000003u, 1, true));  // (past the card's end)
+			CHECK(card.image == before);
 		}
 		card.image.assign(blocks * 512, 0);
 		for (uint32_t b = 0; b < blocks; b++)

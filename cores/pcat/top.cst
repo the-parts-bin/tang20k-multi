@@ -74,7 +74,7 @@ IO_LOC  "sd_dat2" 80;
 IO_PORT "sd_dat2" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
 // ---------------------------------------------------------------
-// USB host, low speed: nestang's pins for the 20K (port 0 D- 41, D+ 42;
+// USB host: nestang's pins for the 20K (port 0 D- 41, D+ 42;
 // port 1 D- 54, D+ 56), with the host's pull-downs. A USB socket has to be
 // wired to them (and to 5 V and ground).
 // ---------------------------------------------------------------
@@ -108,3 +108,7 @@ INS_LOC "sys/card/launch/r3" R20C20[1][B];
 // Button S2, passed on to the BL616 (its GPIO0)
 IO_LOC  "attn_n" 86;
 IO_PORT "attn_n" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+
+// The MS5351's output 0: 48 MHz for the USB host
+IO_LOC "clk_usb" 10;
+IO_PORT "clk_usb" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
