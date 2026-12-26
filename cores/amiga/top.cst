@@ -1,0 +1,17 @@
+// More than rtl/home/board/top.cst has
+
+// The SPI flash (W25Q64, 8 MB) on the MSPI configuration pins, for the ROM
+IO_LOC  "flash_clk" 59;
+IO_PORT "flash_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC  "flash_cs_n" 60;
+IO_PORT "flash_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC  "flash_mosi" 61;
+IO_PORT "flash_mosi" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC  "flash_miso" 62;
+IO_PORT "flash_miso" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// The launch parameters' LUTs, where tools/launchpatch.py finds them
+INS_LOC "sys/disk/card/launch/r0" R20C20[0][A];
+INS_LOC "sys/disk/card/launch/r1" R20C20[0][B];
+INS_LOC "sys/disk/card/launch/r2" R20C20[1][A];
+INS_LOC "sys/disk/card/launch/r3" R20C20[1][B];

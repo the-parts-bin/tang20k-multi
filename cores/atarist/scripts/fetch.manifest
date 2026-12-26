@@ -1,0 +1,16 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+#   name   file  <url>  <sha256>
+
+# MiSTeryNano, from MiSTery: the ST's chipset (GSTMCU, shifter, MFP, DMA, FDC, blitter), the
+# 68000 (fx68k, GPL-3.0) and the YM2149 (jt49, GPL-3.0). The files say GPL where they say
+# something; the repository as a whole has no licence file.
+misterynano git  https://github.com/MiSTle-Dev/MiSTeryNano  d0cd2bf815852cbc1eaa839bbc601794c213f6f4  src/atarist,src/fdc1772,src/gstmcu,src/jt49,src/fx68k,src/efinix,src/misc,sim
+
+# EmuTOS (GPL-2.0): a free TOS
+emutos.zip file  https://downloads.sourceforge.net/project/emutos/emutos/1.4/emutos-256k-1.4.zip  aadd90cf0c99925d3f2943149dd51ee4deb6015aefe22ade4a5e6c04fb6f2e9d

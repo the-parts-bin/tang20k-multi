@@ -1,0 +1,10 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   file  <url>  <sha256>
+#
+# The MEGA65 project's Open ROMs (LGPL-3.0): a free KERNAL, BASIC and character set
+open/kernal.rom file  https://raw.githubusercontent.com/MEGA65/open-roms/ad178dbe4d48cd6a317737a8e0e7e662f7e33d32/bin/kernal_generic.rom  88e86ed3d0c710edab8f90ad146faa8de1ead11f43494b176c7b54724ca721c6
+open/basic.rom file  https://raw.githubusercontent.com/MEGA65/open-roms/ad178dbe4d48cd6a317737a8e0e7e662f7e33d32/bin/basic_generic.rom  54a1464b4b27c9dc61bbd62a818fdd12ec99af9089111005a5add0ad0e6bd5ec
+open/chars.rom file  https://raw.githubusercontent.com/MEGA65/open-roms/ad178dbe4d48cd6a317737a8e0e7e662f7e33d32/bin/chargen_openroms.rom  5e3451466841b93df7e01e4b635b07b8d8633351bae483b1961d96b3131186e7

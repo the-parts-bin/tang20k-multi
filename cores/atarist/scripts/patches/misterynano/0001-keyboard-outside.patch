@@ -1,0 +1,46 @@
+diff --git a/src/atarist/atarist.v b/src/atarist/atarist.v
+index a884527..75a5f75 100644
+--- a/src/atarist/atarist.v
++++ b/src/atarist/atarist.v
+@@ -18,11 +18,10 @@ module atarist (
+ 	output wire		   de,
+ 	output wire		   blank_n,
+ 
+-    // keyboard, mouse and joystick(s)
+-	output wire [14:0] keyboard_matrix_out,
+-	input wire [7:0]   keyboard_matrix_in,
+-	input wire [5:0]   joy0,
+-	input wire [4:0]   joy1,
++    // the serial line to the keyboard's processor, which is outside
++	output wire		   kbd_reset,
++	output wire		   ikbd_rx,
++	input wire		   ikbd_tx,
+ 
+ 	// Sound output
+ 	output wire [14:0] audio_mix_l,
+@@ -889,23 +888,8 @@ mfp mfp (
+ /* ---------------------------------- IKBD -------------------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
+-wire ikbd_tx, ikbd_rx;
+-
+-ikbd #( .DIV(4) ) ikbd (
+-	.clk(clk_32),		    // clock is divided to 2MHz (/16 == 2^4) inside ikbd
+-	.res(peripheral_reset),
+-      
+-	.tx(ikbd_tx),
+-	.rx(ikbd_rx),
+-	   
+-    .matrix_out(keyboard_matrix_out),
+-    .matrix_in(keyboard_matrix_in),
+-
+-    .caps_lock(),
+-
+-	.joystick0({joy0[5:4], joy0[0], joy0[1], joy0[2], joy0[3]}),
+-	.joystick1({joy1[  4], joy1[0], joy1[1], joy1[2], joy1[3]})
+-);
++// (outside: see the ports ikbd_rx, ikbd_tx and kbd_reset)
++assign kbd_reset = peripheral_reset;
+ 
+ /* ------------------------------------------------------------------------------ */
+ /* ------------------------------- keyboard ACIA -------------------------------- */

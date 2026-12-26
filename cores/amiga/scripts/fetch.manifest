@@ -1,0 +1,15 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated) only those
+#   name   file  <url>  <sha256>
+
+# NanoMig: MiSTer's Minimig (GPL-3.0) as Till Harbaum made it fit this board, and the 68000 (fx68k,
+# GPL-3.0). The files say GPL where they say something; the repository as a whole has no licence file.
+nanomig      git  https://github.com/MiSTle-Dev/NanoMig  fce228ca2b464a18c2ec92cbe9af18bd6633e3c4  src/nanomig.v,src/minimig-aga,src/fx68k,src/tang/nano20k/gowin_dpb,sim
+
+# AROS (AROS Public License), a free Kickstart: the build that FS-UAE has inside
+aros.rom.cpp file  https://raw.githubusercontent.com/FrodeSolheim/fs-uae/1fb6617cdbba477e8d63518c28fe27097604b1ce/aros.rom.cpp  97fac8a5f79d23b953c72516346702a88db154940f5258e950466655e0d144c1

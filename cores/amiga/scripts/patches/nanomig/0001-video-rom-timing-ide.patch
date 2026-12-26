@@ -1,0 +1,197 @@
+diff --git a/src/minimig-aga/gary.v b/src/minimig-aga/gary.v
+index 7b48cd3..9889305 100644
+--- a/src/minimig-aga/gary.v
++++ b/src/minimig-aga/gary.v
+@@ -162,7 +162,7 @@ begin
+ 		sel_slow[0] = t_sel_slow[0];
+ 		sel_slow[1] = t_sel_slow[1];
+ 		sel_slow[2] = t_sel_slow[2];
+-		sel_kick    = (cpu_address_in[23:19]==5'b1111_1 && (cpu_rd || cpu_hlt || (!rom_readonly && cpu_address_in[18])))  || (cpu_rd && ovl && cpu_address_in[23:19]==5'b0000_0); //$F80000 - $FFFFFF
++		sel_kick    = (cpu_rd && cpu_address_in[23:19]==5'b1110_0) || (cpu_address_in[23:19]==5'b1111_1 && (cpu_rd || cpu_hlt || (!rom_readonly && cpu_address_in[18])))  || (cpu_rd && ovl && cpu_address_in[23:19]==5'b0000_0); //$F80000 - $FFFFFF (tang20k-multi: and $E00000 - $E7FFFF, the other half of 1 MB)
+ 		sel_kick256kmirror = cpu_address_in[23:19]==5'b1111_1 &&  cpu_rd && rom_readonly && !cpu_hlt && bootrom;
+ 	end
+ end
+diff --git a/src/minimig-aga/gayle.v b/src/minimig-aga/gayle.v
+index 0261598..9cd595d 100644
+--- a/src/minimig-aga/gayle.v
++++ b/src/minimig-aga/gayle.v
+@@ -96,8 +96,8 @@ always @ (posedge clk) begin
+ 	if (wr_stb && sel_cfg) cfg <= data_in[15:12];
+ end
+ 
+-// gayle id register: reads 1->1->0->1 on MSB
+-reg [1:0] gayleid_cnt;	// sequence counter
++// gayle id register: reads 1->1->0->1 on MSB (tang20k-multi: and then four zeros, D0, an A600's: AROS reads all eight)
++reg [2:0] gayleid_cnt;	// sequence counter
+ always @(posedge clk) begin
+ 	reg old_rd;
+ 	old_rd <= rd & sel_gayleid;
+@@ -128,7 +128,15 @@ end
+ reg longword_r;
+ always @(posedge clk) longword_r <= rd && longword && !addr[4:1];
+ 
++`ifdef ENABLE_IDE1
+ wire port_num = addr[12];
++wire alt      = 1'b0;
++`else
++// tang20k-multi: with one port $DA1018 and $DA3018 are its alternate status and control register, as
++// in an A600: Kickstart 2.05 looks for a drive there
++wire alt      = addr[12] && addr[4:2] == 3'd6;
++wire port_num = addr[12] && !alt;
++`endif
+ wire data_wr  = wr_stb || ((addr[4:1] == 1) && wr);
+ wire io_32    = (longword_r | longword) && rd;
+ 
+@@ -142,7 +150,7 @@ ide ide0
+ 	.rst_n(~reset_stb),
+ 	.irq(ide0_intreq),
+ 
+-	.io_address({1'b0,addr[4:2]}),
++	.io_address(alt ? 4'd14 : {1'b0,addr[4:2]}),
+ 	.io_read(rd & sel_tfr & ~port_num),
+ 	.io_write(data_wr & sel_tfr & ~port_num),
+ 	.io_readdata({ide0_data[23:16],ide0_data[31:24],ide0_data[7:0],ide0_data[15:8]}),
+@@ -209,7 +217,7 @@ assign ide_req[5:3]  = 3'b110;
+ `endif // !`ifdef ENABLE_IDE1
+    
+ wire   intreq  = ide0_intreq | ide1_intreq;
+-wire   gayleid = ~gayleid_cnt[1] | gayleid_cnt[0];
++wire   gayleid = ~gayleid_cnt[2] & (~gayleid_cnt[1] | gayleid_cnt[0]);
+ 
+ wire [31:0] tfr= port_num ? ide1_data : ide0_data;
+ 
+diff --git a/src/minimig-aga/minimig_m68k_bridge.v b/src/minimig-aga/minimig_m68k_bridge.v
+index b960d4f..9028ff7 100644
+--- a/src/minimig-aga/minimig_m68k_bridge.v
++++ b/src/minimig-aga/minimig_m68k_bridge.v
+@@ -150,8 +150,8 @@ always @(posedge clk) cpudatain_r <= cpudatain;
+ // data_out multiplexer and latch   
+ assign data_out = cpudatain_r;
+ 
+-reg [15:0] ldata_in;	// latched data_in
+-always @(posedge clk) if (!c1 && c3 && enable) ldata_in <= data_in;
++reg [15:0] ldata_in;	// latched data_in (tang20k-multi: a clock later than in Minimig, the CPU looks two after that)
++always @(posedge clk) if (clk7_en && enable) ldata_in <= data_in;
+ 
+ // --------------------------------------------------------------------------------------
+ 
+diff --git a/src/minimig-aga/minimig_sram_bridge.v b/src/minimig-aga/minimig_sram_bridge.v
+index b4dc190..3e1a9e7 100644
+--- a/src/minimig-aga/minimig_sram_bridge.v
++++ b/src/minimig-aga/minimig_sram_bridge.v
+@@ -69,7 +69,7 @@ assign _ble  = !lwr | !enable;
+ 
+ assign address[17:1]  = address_in[17:1];
+ assign address[22:18] = bank[6] ? 5'b111_11 : //access f8-fb and !ovl and !halt, map to fc-ff
+-                       (bank[7] ? {4'b111_1, address_in[18]} : //access to f8-ff or ovl 
++                       (bank[7] ? {3'b111, ~(address_in[23] & ~address_in[20]), address_in[18]} : //access to f8-ff or ovl 
+                        (bank[5] ? {2'b00, bank[3]|bank[2], bank[3]|bank[1],address_in[18]} :  //chipram access
+                        (bank[4] ? {2'b11, address_in[20:18]} :  // Slow RAM
+                         address_in[22:18]))); // Other accesses passed through unmodified.
+diff --git a/src/nanomig.v b/src/nanomig.v
+index f5aa77c..80f11d9 100644
+--- a/src/nanomig.v
++++ b/src/nanomig.v
+@@ -1162,6 +1162,18 @@ always @(posedge clk_sys, posedge reset) begin
+ 		 ide_exec <= IDE_EXEC_READ_SECTOR;		 		 
+ 		 ide_exec_cnt <= 9'd0;	      
+ 		 
++	      end else if ( ide_readdata[15:8] /* -> ide_cmd */ == 8'h90 ) begin
++		 // command 90: self test (tang20k-multi: AROS looks for drives with
++		 // it). The answer: passed, and what is there is a disk
++		 ide_error <= 8'h01;
++		 ide_sector <= 8'd1;
++		 ide_sector_cnt <= 9'd1;
++		 ide_cylinder <= 16'd0;
++		 ide_head <= 4'd0;
++		 ide_status[2] <= 1'b1;  // raise irq
++		 ide_exec <= IDE_EXEC_SET_REGS;
++		 ide_exec_cnt <= 9'd0;
++
+ 	      end else if (ide_readdata[15:8] /* ->  ide_cmd */ == 8'h91 ) begin
+ 		 // command 91: set drive parameters
+ 		 ide_status[2] <= 1'b1;  // raise irq
+@@ -1179,7 +1191,8 @@ always @(posedge clk_sys, posedge reset) begin
+ 	      end else if ( ide_readdata[15:12] /* -> ide_cmd[7:4] */ == 4'h3) begin
+ 		 // command 3x: write
+ 
+-		 ide_status[3:2] <= 2'b11;  // raise irq and drq
++		 ide_status[3] <= 1'b1;  // raise drq. As ATA has it, no irq before the
++		 // first block (tang20k-multi: AROS would send it twice)
+ 		 ide_exec <= IDE_EXEC_SET_REGS;
+ 		 ide_exec_cnt <= 9'd0;	      
+ 		 		 
+@@ -1190,7 +1203,8 @@ always @(posedge clk_sys, posedge reset) begin
+ 	      end else if ( ide_readdata[15:8] /* -> ide_cmd */ == 8'hc5) begin
+ 		 // command c5: write multiple
+ 
+-		 ide_status[3:2] <= 2'b11;  // raise irq and drq
++		 ide_status[3] <= 1'b1;  // raise drq. As ATA has it, no irq before the
++		 // first block (tang20k-multi: AROS would send it twice)
+ 		 ide_exec <= IDE_EXEC_SET_REGS;
+ 		 ide_exec_cnt <= 9'd0;	      
+ 		 		 
+@@ -1375,8 +1389,9 @@ wire ide_active = sd_ide;
+ // as bytes to the SD card
+ reg [7:0] ide_readdataD;
+ assign sdc_byte_out_data = ide_active?
+-			   // get all odd bytes from latch except the first one which wasn't latched
+-			   (!sdc_byte_addr[0]?ide_readdata[7:0]:((sdc_byte_addr==1)?ide_readdata[15:8]:ide_readdataD)):
++			   // odd bytes come from the latch, the first one too: the next word is
++			   // on its way by then (tang20k-multi)
++			   (!sdc_byte_addr[0]?ide_readdata[7:0]:ide_readdataD):
+ 			   sdc_byte_out_data_fdc;   
+    
+ // The sd card just requests addresses and minimig returns matching data. The ide uses ide_write
+@@ -1386,15 +1401,12 @@ assign sdc_byte_out_data = ide_active?
+ reg sdc_addr_toggle;   
+ always @(posedge clk_sys) begin
+    reg last_sdc_addr;   
+-   reg latch_data;   
+    last_sdc_addr <= sdc_byte_addr[0];
+ 
+    // generate a ide data trigger whenever an even address was reached
+    sdc_addr_toggle <= !last_sdc_addr &&  sdc_byte_addr[0];
+-   // generate a latch signal for the resulting ide read data when
+-   // an odd address is being reached
+-   latch_data      <=  last_sdc_addr && !sdc_byte_addr[0];      
+-   if(latch_data) ide_readdataD <= ide_readdata[15:8];
++   // the odd byte of a word, for as long as the address is even
++   if(!sdc_byte_addr[0]) ide_readdataD <= ide_readdata[15:8];
+ //   if(last_sdc_addr && !sdc_byte_addr[0])
+ //     ide_readdataD <= ide_readdata;
+ end
+@@ -1679,26 +1691,13 @@ minimig minimig
+  	.sdc_byte_out_data  ( sdc_byte_out_data_fdc ) 
+ );
+ 
+-Amber AMBER
+-(
+-	.clk28m(clk_sys),
+-	.lr_filter(video_config[3:2]),	//interpolation filters settings for low resolution
+-	.hr_filter(video_config[3:2]),	//interpolation filters settings for high resolution
+-	.scanline(video_config[1:0]),	//scanline effect enable
+-	.htotal(htotal[8:1]),		//video line length
+-	.hires(res[0]),			//display is in hires mode (from bplcon0)
+-	.dblscan(native_timing[31:24] == 8'd0),
+-	.red_in(r_in), 			//red componenent video in
+-	.green_in(g_in),  		//green component video in
+-	.blue_in(b_in),			//blue component video in
+-	._hsync_in(hs_in),		//horizontal synchronisation in
+-	._vsync_in(vs_in),		//vertical synchronisation in
+-	.red_out(r), 		        //red componenent video out
+-	.green_out(g),  	        //green component video out
+-	.blue_out(b),		        //blue component video out
+-	._hsync_out(hs),		//horizontal synchronisation out
+-	._vsync_out(vs)			//vertical synchronisation out
+- );
++// (tang20k-multi: as it is, the output has a scan converter of its own)
++assign r = r_in;
++assign g = g_in;
++assign b = b_in;
++assign hs = hs_in;
++assign vs = vs_in;
++
+     
+ endmodule
+ `ifndef GATEMATE

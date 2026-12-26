@@ -1,0 +1,8 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   file  <url>  <sha256>
+#
+# C-BIOS, a free BIOS (2-clause BSD licence, in its zip's doc/)
+cbios.zip file  https://github.com/cbios/cbios/releases/download/v0.36/cbios-0.36.zip  0c4d647a74af98b37dc477df454d8505102a883bbc13e41f356c96554d246281

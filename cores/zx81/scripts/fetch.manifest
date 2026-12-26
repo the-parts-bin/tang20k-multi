@@ -1,0 +1,9 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   file  <url>  <sha256>
+#
+# The ZX81's and the ZX80's ROM, as MiSTer's core has them. They are Amstrad's, who
+# allow their distribution with emulators but keep the copyright.
+zx8x.mif file  https://raw.githubusercontent.com/MiSTer-devel/ZX81_MiSTer/9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2/rtl/zx8x.mif  ad341356e97fa931be11064a8d5b0418dd8fdcaf51205a3a2ff1efedc8173dc3

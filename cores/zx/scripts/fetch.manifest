@@ -1,0 +1,9 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   file  <url>  <sha256>
+#
+# The Spectrum's ROMs, as MiSTer's core has them (16 of 16 KB; scripts/roms.py takes three). They are
+# Amstrad's, who allow their distribution with emulators but keep the copyright.
+boot.rom file  https://raw.githubusercontent.com/MiSTang-FPGA/mistang-core-zxspectrum/34477ff7ce03d07e419362587c100c79443a6fa8/upstream/releases/boot.rom  a64828d45e2e73501916e1bee7beb30f028aa4ea181a9a60720bdeef28ec2b40
