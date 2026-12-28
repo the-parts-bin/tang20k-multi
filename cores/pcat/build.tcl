@@ -17,9 +17,12 @@ set_option -output_base_name pcat
 set_option -verilog_std sysv2017
 set_option -include_path "build/ucode;../../rtl/launch"
 # Place and route effort (PC_PLACE, PC_ROUTE override them; place option 2
-# met all three clocks where 0 and 1 missed clk_mem or clk_cpu)
+# met all three clocks where 0 and 1 missed clk_mem or clk_cpu. Route option 1:
+# with 2, a build that met clk_cpu on paper by 0.04 ns froze in Doom's demos
+# after 20 s on the board, and didn't with the clock 3% slower. So after a
+# change, let the demos run for some minutes, whatever the report says)
 set_option -place_option [expr {[info exists ::env(PC_PLACE)] ? $::env(PC_PLACE) : 2}]
-set_option -route_option [expr {[info exists ::env(PC_ROUTE)] ? $::env(PC_ROUTE) : 2}]
+set_option -route_option [expr {[info exists ::env(PC_ROUTE)] ? $::env(PC_ROUTE) : 1}]
 # The SPI flash sits on the MSPI configuration pins (59-62): ordinary I/O
 # once the FPGA has loaded its bitstream. USB port 1 is on SSPI
 # configuration pins (54, 56).
