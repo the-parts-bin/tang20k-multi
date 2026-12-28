@@ -36,6 +36,7 @@ __pycache__/
 *.sms
 *.gg
 *.a26
+*.pce
 *.adf
 *.hdf
 *.ipf

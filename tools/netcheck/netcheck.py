@@ -8,6 +8,11 @@ the PC/XT's write queue is right). Two arrays instead of one are safe.
 In the first half there may be some, from registers that have no value before something is written
 to them; the second half counts.
 
+"Active region did not converge" from Verilator is a finding, too: the netlist has a loop without a
+register. In cores/pce a sum over several clocks went into the DSP block of its multiplier without the
+block's output register, and on the board channels of the sound were missing. syn_preserve on the
+product's register keeps the two apart.
+
 The module needs an input clk; rst, if there is one, is high at first and seldom after that. NAME=EXPR
 gives an input another value than any (Verilog; cyc is the clock's number, $urandom at random).
 Needs the Gowin IDE (tools/gw_sh.sh) and Verilator; works in build/netcheck/MODULE."""

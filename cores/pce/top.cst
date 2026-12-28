@@ -1,0 +1,4 @@
+// The place of the save file's LUTs, next to those of the image (rtl/home/board/top.cst), where
+// tools/launchpatch.py finds them
+INS_LOC "sys/save/launch/s0" R20C20[2][A];
+INS_LOC "sys/save/launch/s1" R20C20[2][B];

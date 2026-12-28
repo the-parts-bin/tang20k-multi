@@ -1,6 +1,7 @@
 # What the home computers' Makefiles share. They set
 #   HZ     the machine's clock (the MS5351's output 0)
 #   OWN    their sources in Verilog; ROMS  what `make roms` makes, if anything
+#   COREARGS  more for mkcore.py
 #   TESTS  sim-FILE for each test, FILE in sim/out; each may set MS and ARGS
 #   PIC    the command that checks a test's picture
 #   SIMHZ  the bench's fast clock, if it isn't HZ; SIMFLAGS, SIMC  more for Verilator, for C++
@@ -23,7 +24,7 @@ bitstream impl/pnr/$(SYS).fs: $(ROMS)
 core: build/$(SYS).t20
 build/$(SYS).t20: impl/pnr/$(SYS).fs ../../tools/mkcore.py
 	mkdir -p $(@D)
-	../../tools/mkcore.py $< $@ --name $(SYS) --attn --images $(SYS) --clock 48000000 --clock0 $(HZ)
+	../../tools/mkcore.py $< $@ --name $(SYS) --attn --images $(SYS) --clock 48000000 --clock0 $(HZ) $(COREARGS)
 
 build/tb/tb: $(SRCS) $(ROMS) $(DEPS) sim/tb.sv $(C)/sim/sdram_chip.sv $(C)/sim/tb.cpp ../pcxt/sim/models.h
 	mkdir -p $(@D)
