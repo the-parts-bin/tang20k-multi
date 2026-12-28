@@ -1,0 +1,12 @@
+# Third-party material kept out of this repository, pinned here.
+# scripts/fetch.sh downloads each entry into the cache directory (default:
+# cache/).
+#
+#   name   git   <url>  <commit> [paths]  clone pinned to a commit (git
+#                                         verifies it); with paths (comma
+#                                         separated directories) only those
+
+# MiSTer's Odyssey 2 / Videopac core by Jamie Blanks (GPL-3.0): the 8048, the 8245, the
+# EF9340 and EF9341, the G7400's board, the cartridges, and the fonts in rtl/roms. (There
+# are BIOS images too, which this core does not use.)
+odyssey2 git  https://github.com/MiSTer-devel/Odyssey2_MiSTer  3ea6a6119e7d55e3c485f77e51c7d083ec2e1f7e  rtl

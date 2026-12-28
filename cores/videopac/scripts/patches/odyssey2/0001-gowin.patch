@@ -1,0 +1,466 @@
+GowinSynthesis: the block RAMs in a form it infers, the 8245's registers kept out of RAM
+(it crashes on them), no `default_nettype none that reaches the files after it. Bit 8 of
+the characters' pointers has arrays of its own: written in parts, elements lost some of the
+writes (tools/netcheck shows it). The memories' files are found from the core's directory,
+and the G7400's BIOS is cache/bios.hex.
+
+diff --git a/rtl/board/board_g7000.sv b/rtl/board/board_g7000.sv
+index 3d316b7..ef0783e 100644
+--- a/rtl/board/board_g7000.sv
++++ b/rtl/board/board_g7000.sv
+@@ -156,8 +156,8 @@ module board_g7000
+ 
+ 	mcs48 #(
+ 		.VARIANT (8048),
+-		.ROM_INIT("rtl/roms/data0.mem"),
+-		.ROM_MIF ("rtl/roms/data0.mif"),
++		.ROM_INIT("cache/odyssey2/rtl/roms/data0.mem"),
++		.ROM_MIF ("cache/odyssey2/rtl/roms/data0.mif"),
+ 		.SS_BASE (SSW_CPU),
+ 		.SAVESTATE (SAVESTATE)
+ 	) IC1 (
+diff --git a/rtl/board/board_g7400.sv b/rtl/board/board_g7400.sv
+index 6d6d78f..f96c079 100644
+--- a/rtl/board/board_g7400.sv
++++ b/rtl/board/board_g7400.sv
+@@ -163,8 +163,8 @@ module board_g7400
+ 	if (IS_O3) begin : g_cpu_o3
+ 		mcs48 #(
+ 			.VARIANT  (8048),
+-			.ROM_INIT ("rtl/roms/data4.mem"),
+-			.ROM_MIF  ("rtl/roms/data4.mif"),
++			.ROM_INIT ("cache/odyssey2/rtl/roms/data4.mem"),
++			.ROM_MIF  ("cache/odyssey2/rtl/roms/data4.mif"),
+ 			.SS_BASE  (SSW_CPU),
+ 			.SAVESTATE(SAVESTATE)
+ 		) ic651 (
+@@ -211,8 +211,8 @@ module board_g7400
+ 	end else begin : g_cpu
+ 		mcs48 #(
+ 			.VARIANT  (8048),
+-			.ROM_INIT ("rtl/roms/data2.mem"),
+-			.ROM_MIF  ("rtl/roms/data2.mif"),
++			.ROM_INIT ("cache/bios.hex"),
++			.ROM_MIF  ("cache/odyssey2/rtl/roms/data2.mif"),
+ 			.SS_BASE  (SSW_CPU),
+ 			.SAVESTATE(SAVESTATE)
+ 		) ic651 (
+@@ -660,7 +660,7 @@ module board_g7400
+ 	generate
+ 	if (IS_O3) begin : g_prom_o3
+ 		tbp24s10 #(
+-			.ROM_INIT ("rtl/roms/data17.mem")
++			.ROM_INIT ("cache/odyssey2/rtl/roms/data17.mem")
+ 		) ic665 (
+ 			.a_i    ({2'b00, lc}),
+ 			.q_o    (prom_q),
+@@ -670,7 +670,7 @@ module board_g7400
+ 		);
+ 	end else begin : g_prom
+ 		tbp24s10 #(
+-			.ROM_INIT ("rtl/roms/data16.mem")
++			.ROM_INIT ("cache/odyssey2/rtl/roms/data16.mem")
+ 		) ic665 (
+ 			.a_i    ({2'b00, lc}),
+ 			.q_o    (prom_q),
+diff --git a/rtl/board/board_odyssey2.sv b/rtl/board/board_odyssey2.sv
+index d06a753..5eb1ef8 100644
+--- a/rtl/board/board_odyssey2.sv
++++ b/rtl/board/board_odyssey2.sv
+@@ -146,8 +146,8 @@ module board_odyssey2
+ 
+ 	mcs48 #(
+ 		.VARIANT (8048),
+-		.ROM_INIT("rtl/roms/data0.mem"),
+-		.ROM_MIF ("rtl/roms/data0.mif"),
++		.ROM_INIT("cache/odyssey2/rtl/roms/data0.mem"),
++		.ROM_MIF ("cache/odyssey2/rtl/roms/data0.mif"),
+ 		.SS_BASE (SSW_CPU),
+ 		.SAVESTATE (SAVESTATE)
+ 	) IC7 (
+diff --git a/rtl/board/parts/tbp24s10.sv b/rtl/board/parts/tbp24s10.sv
+index 753d631..7cbfc4b 100644
+--- a/rtl/board/parts/tbp24s10.sv
++++ b/rtl/board/parts/tbp24s10.sv
+@@ -7,7 +7,7 @@
+ // LUTs rather than block RAM, which would add a clk of latency.
+ 
+ module tbp24s10 #(
+-	parameter ROM_INIT = "rtl/roms/data16.mem"
++	parameter ROM_INIT = "cache/odyssey2/rtl/roms/data16.mem"
+ ) (
+ 	input  logic [7:0] a_i,     // 5 A0, 6 A1, 7 A2, 4 A3, 3 A4, 2 A5, 1 A6, 15 A7
+ 	output logic [3:0] q_o,     // 12 Q0, 11 Q1, 10 Q2, 9 Q3
+diff --git a/rtl/cart/cart_sid.sv b/rtl/cart/cart_sid.sv
+index 1fc0a96..bfd08ac 100644
+--- a/rtl/cart/cart_sid.sv
++++ b/rtl/cart/cart_sid.sv
+@@ -14,8 +14,8 @@ module cart_sid
+ 	import o2_pkg::*, cart_pkg::*;
+ #(
+ 	parameter integer SS_BASE   = 260,
+-	parameter         ROM_INIT  = "rtl/roms/data9.mem",
+-	parameter         ROM_MIF   = "rtl/roms/data9.mif",
++	parameter         ROM_INIT  = "cache/odyssey2/rtl/roms/data9.mem",
++	parameter         ROM_MIF   = "cache/odyssey2/rtl/roms/data9.mif",
+ 	parameter bit     SAVESTATE = 1'b1      // 0: no savestate word
+ ) (
+ 	input  logic           clk,
+diff --git a/rtl/cart/model_table.svh b/rtl/cart/model_table.svh
+index 539c32a..fba76e3 100644
+--- a/rtl/cart/model_table.svh
++++ b/rtl/cart/model_table.svh
+@@ -13,8 +13,8 @@
+ localparam int         MODEL_TABLE_N     = 254;
+ localparam int         MODEL_TABLE_AW    = 9;
+ localparam int         MODEL_TABLE_DW    = 37;
+-localparam             MODEL_TABLE_MIF   = "rtl/cart/model_table.mif";
+-localparam             MODEL_TABLE_MEM   = "rtl/cart/model_table.mem";
++localparam             MODEL_TABLE_MIF   = "cache/odyssey2/rtl/cart/model_table.mif";
++localparam             MODEL_TABLE_MEM   = "cache/odyssey2/rtl/cart/model_table.mem";
+ localparam logic [2:0] MT_FALLBACK       = 3'd7;
+ localparam logic [1:0] MT_VOICE_NONE     = 2'd0;
+ localparam logic [1:0] MT_VOICE_OPTIONAL = 2'd1;
+diff --git a/rtl/common/o2_bram_dp.sv b/rtl/common/o2_bram_dp.sv
+index 53c2dc0..6269c76 100644
+--- a/rtl/common/o2_bram_dp.sv
++++ b/rtl/common/o2_bram_dp.sv
+@@ -2,16 +2,14 @@
+ //
+ // Dual-port block RAM shared by every memory in the core. Port A belongs to
+ // the chip that owns the memory; port B is the savestate walk. Reads take one
+-// clock. Quartus gets an M10K primitive with a .mif init file; Verilator gets
+-// the portable model below with a $readmemh .mem file.
++// clock. This is the portable model in the form that GowinSynthesis takes for
++// block RAM, without the zeros to begin with (the memories start as zeros anyway).
+ module o2_bram_dp
+ #(
+ 	parameter ADDR_WIDTH = 7,
+ 	parameter DATA_WIDTH = 32,
+-	/* verilator lint_off UNUSEDPARAM */
+ 	parameter MEM_INIT_FILE = " ",
+-	parameter DEVICE_FAMILY = "Cyclone V",
+-	/* verilator lint_on UNUSEDPARAM */
++	parameter DEVICE_FAMILY = " ",
+ 	parameter SIM_INIT_FILE = " "
+ )
+ (
+@@ -19,97 +17,29 @@ module o2_bram_dp
+ 	input  wire [ADDR_WIDTH-1:0] addr_a_i,
+ 	input  wire		  wren_a_i,
+ 	input  wire [DATA_WIDTH-1:0] wdata_a_i,
+-	output wire [DATA_WIDTH-1:0] q_a_o,
++	output reg  [DATA_WIDTH-1:0] q_a_o,
+ 	input  wire [ADDR_WIDTH-1:0] addr_b_i,
+ 	input  wire		  wren_b_i,
+ 	input  wire [DATA_WIDTH-1:0] wdata_b_i,
+-	output wire [DATA_WIDTH-1:0] q_b_o
++	output reg  [DATA_WIDTH-1:0] q_b_o
+ );
+-	localparam NUM_WORDS = (1 << ADDR_WIDTH);
++	reg [DATA_WIDTH-1:0] mem [0:(1 << ADDR_WIDTH)-1];
+ 
+-	`ifdef ALTERA_RESERVED_QIS
+-	altsyncram #(
+-		.address_reg_b		 ("CLOCK0"),
+-		.clock_enable_output_a	 ("BYPASS"),
+-		.clock_enable_output_b	 ("BYPASS"),
+-		.indata_reg_b		  ("CLOCK0"),
+-		.init_file		     (MEM_INIT_FILE),
+-		.intended_device_family	(DEVICE_FAMILY),
+-		.lpm_hint		      ("ENABLE_RUNTIME_MOD=NO"),
+-		.lpm_type		      ("altsyncram"),
+-		.numwords_a		    (NUM_WORDS),
+-		.numwords_b		    (NUM_WORDS),
+-		.operation_mode		("BIDIR_DUAL_PORT"),
+-		.outdata_aclr_a		("NONE"),
+-		.outdata_aclr_b		("NONE"),
+-		.outdata_reg_a		 ("UNREGISTERED"),
+-		.outdata_reg_b		 ("UNREGISTERED"),
+-		.power_up_uninitialized	("FALSE"),
+-		.ram_block_type		("M10K"),
+-		.read_during_write_mode_port_a ("NEW_DATA_NO_NBE_READ"),
+-		.read_during_write_mode_port_b ("NEW_DATA_NO_NBE_READ"),
+-		.width_a		       (DATA_WIDTH),
+-		.width_b		       (DATA_WIDTH),
+-		.width_byteena_a	       (1),
+-		.width_byteena_b	       (1),
+-		.widthad_a		     (ADDR_WIDTH),
+-		.widthad_b		     (ADDR_WIDTH),
+-		.wrcontrol_wraddress_reg_b     ("CLOCK0")
+-	) u_ram (
+-		.address_a (addr_a_i),
+-		.address_b (addr_b_i),
+-		.clock0    (clk_i),
+-		.data_a    (wdata_a_i),
+-		.data_b    (wdata_b_i),
+-		.q_a       (q_a_o),
+-		.q_b       (q_b_o),
+-		.wren_a    (wren_a_i),
+-		.wren_b    (wren_b_i)
+-	);
++	generate if (SIM_INIT_FILE != " ") begin : g_init
++		initial $readmemh(SIM_INIT_FILE, mem);
++	end endgenerate
+ 
+-`else
+-	reg [DATA_WIDTH-1:0] q_a_out;
+-	reg [DATA_WIDTH-1:0] q_b_out;
+-
+-	(* ramstyle = "M10K, no_rw_check" *) reg [DATA_WIDTH-1:0] mem_q [0:NUM_WORDS-1];
+-
+-	// The Quartus branch sets power_up_uninitialized = "FALSE", so a Cyclone V
+-	// M10K comes up zeroed at configuration. The portable model zeroes to
+-	// match the device rather than inventing X state.
+-	integer init_i;
+-
+-	initial begin
+-		if (SIM_INIT_FILE != " ") begin
+-			$readmemh(SIM_INIT_FILE, mem_q);
+-		end else begin
+-			for (init_i = 0; init_i < NUM_WORDS; init_i = init_i + 1) begin
+-				mem_q[init_i] = {DATA_WIDTH{1'b0}};
+-			end
+-		end
+-	end
+-
+-	always @(posedge clk_i) begin
++	always @(posedge clk_i)
+ 		if (wren_a_i) begin
+-			mem_q[addr_a_i] <= wdata_a_i;
+-		end
+-		if (wren_a_i) begin
+-			q_a_out <= wdata_a_i;
+-		end else begin
+-			q_a_out <= mem_q[addr_a_i];
+-		end
++			mem[addr_a_i] <= wdata_a_i;
++			q_a_o <= wdata_a_i;
++		end else
++			q_a_o <= mem[addr_a_i];
+ 
++	always @(posedge clk_i)
+ 		if (wren_b_i) begin
+-			mem_q[addr_b_i] <= wdata_b_i;
+-		end
+-		if (wren_b_i) begin
+-			q_b_out <= wdata_b_i;
+-		end else begin
+-			q_b_out <= mem_q[addr_b_i];
+-		end
+-	end
+-
+-	assign q_a_o = q_a_out;
+-	assign q_b_o = q_b_out;
+-`endif
+-
++			mem[addr_b_i] <= wdata_b_i;
++			q_b_o <= wdata_b_i;
++		end else
++			q_b_o <= mem[addr_b_i];
+ endmodule
+diff --git a/rtl/ef934x/ef9341.sv b/rtl/ef934x/ef9341.sv
+index bdd95dd..aa53ffb 100644
+--- a/rtl/ef934x/ef9341.sv
++++ b/rtl/ef934x/ef9341.sv
+@@ -29,8 +29,8 @@
+ // is what gets stored.
+ 
+ module ef9341 #(
+-	parameter         CHR_INIT = "rtl/roms/data6.mem",   // simulation image
+-	parameter         CHR_MIF  = "rtl/roms/data6.mif",   // Quartus image of the same ROM
++	parameter         CHR_INIT = "cache/odyssey2/rtl/roms/data6.mem",   // simulation image
++	parameter         CHR_MIF  = "cache/odyssey2/rtl/roms/data6.mif",   // Quartus image of the same ROM
+ 	parameter integer SS_BASE  = 224,        // SSW_GEN
+ 	parameter bit     SAVESTATE = 1'b1       // 0: no savestate word
+ ) (
+diff --git a/rtl/i8244/i8244.sv b/rtl/i8244/i8244.sv
+index e860c7d..ff0156a 100644
+--- a/rtl/i8244/i8244.sv
++++ b/rtl/i8244/i8244.sv
+@@ -28,8 +28,8 @@ module i8244 #(
+ 	parameter integer VARIANT   = 8244,                         // 8244 (NTSC) or 8245 (PAL)
+ 	parameter integer LINE_HALF = (VARIANT == 8244) ? 455 : 456, // half-CLK per line; 454 = 227 CLK
+ 	parameter bit     HORZ_IRQ  = (VARIANT == 8245),             // horizontal interrupt on control bit 0
+-	parameter         CHR_INIT  = "rtl/roms/data5.mem",
+-	parameter         CHR_MIF   = "rtl/roms/data5.mif",   // Quartus init, passed to i8244_gfx
++	parameter         CHR_INIT  = "cache/odyssey2/rtl/roms/data5.mem",
++	parameter         CHR_MIF   = "cache/odyssey2/rtl/roms/data5.mif",   // Quartus init, passed to i8244_gfx
+ 	parameter bit     X9_HALF   = 1'b1,                          // passed to i8244_gfx
+ 	parameter bit     COLL_EDGE = 1'b1,                          // passed to i8244_gfx
+ 	parameter bit     SAVESTATE = 1'b1                           // 0: no savestate words
+diff --git a/rtl/i8244/i8244_gfx.sv b/rtl/i8244/i8244_gfx.sv
+index d80ab3a..f9a3e35 100644
+--- a/rtl/i8244/i8244_gfx.sv
++++ b/rtl/i8244/i8244_gfx.sv
+@@ -35,8 +35,8 @@
+ 
+ module i8244_gfx #(
+ 	parameter integer VARIANT  = 8244,
+-	parameter         CHR_INIT = "rtl/roms/data5.mem",
+-	parameter         CHR_MIF  = "rtl/roms/data5.mif",
++	parameter         CHR_INIT = "cache/odyssey2/rtl/roms/data5.mem",
++	parameter         CHR_MIF  = "cache/odyssey2/rtl/roms/data5.mif",
+ 	parameter bit     X9_HALF  = 1'b1,   // 0: X9 and S shift a whole CLK
+ 	parameter bit     COLL_EDGE = 1'b1,  // count objects that touch on the left
+ 	parameter bit     SAVESTATE = 1'b1   // 0: no savestate words
+@@ -103,21 +103,23 @@ module i8244_gfx #(
+ 	// savestate reads them as words.
+ 	// ------------------------------------------------------------------
+ 
+-	logic [7:0] spr_y     [0:3];
+-	logic [7:0] spr_x     [0:3];
+-	logic [5:0] spr_a     [0:3];    // B G R D S X9
+-	logic [7:0] spr_shape [0:31];
+-	logic [7:1] chr_y     [0:11];   // Y bit 0 reads back as 0
+-	logic [7:0] chr_x     [0:11];
+-	logic [8:0] chr_ptr   [0:11];
+-	logic [2:0] chr_col   [0:11];   // B G R
+-	logic [7:1] quad_y    [0:3];    // one CAM per quad
+-	logic [7:0] quad_x    [0:3];
+-	logic [8:0] quad_ptr  [0:15];
+-	logic [2:0] quad_col  [0:15];
+-	logic [7:0] hgrid     [0:8];    // per column, bit = horizontal bar 0-7
++	(* syn_ramstyle = "registers" *) logic [7:0] spr_y     [0:3];
++	(* syn_ramstyle = "registers" *) logic [7:0] spr_x     [0:3];
++	(* syn_ramstyle = "registers" *) logic [5:0] spr_a     [0:3];    // B G R D S X9
++	(* syn_ramstyle = "registers" *) logic [7:0] spr_shape [0:31];
++	(* syn_ramstyle = "registers" *) logic [7:1] chr_y     [0:11];   // Y bit 0 reads back as 0
++	(* syn_ramstyle = "registers" *) logic [7:0] chr_x     [0:11];
++	(* syn_ramstyle = "registers" *) logic [7:0] chr_ptr   [0:11];
++	(* syn_ramstyle = "registers" *) logic       chr_ptr8   [0:11];   // bit 8, by itself as it is written
++	(* syn_ramstyle = "registers" *) logic [2:0] chr_col   [0:11];   // B G R
++	(* syn_ramstyle = "registers" *) logic [7:1] quad_y    [0:3];    // one CAM per quad
++	(* syn_ramstyle = "registers" *) logic [7:0] quad_x    [0:3];
++	(* syn_ramstyle = "registers" *) logic [7:0] quad_ptr  [0:15];
++	(* syn_ramstyle = "registers" *) logic       quad_ptr8  [0:15];   // bit 8, by itself as it is written
++	(* syn_ramstyle = "registers" *) logic [2:0] quad_col  [0:15];
++	(* syn_ramstyle = "registers" *) logic [7:0] hgrid     [0:8];    // per column, bit = horizontal bar 0-7
+ 	logic       hgrid8    [0:8];    // horizontal bar 8
+-	logic [7:0] vgrid     [0:9];    // per vertical bar, bit = row 0-7
++	(* syn_ramstyle = "registers" *) logic [7:0] vgrid     [0:9];    // per vertical bar, bit = row 0-7
+ 
+ 	// Stored value of one register address.
+ 	function automatic [7:0] reg_byte(input logic [7:0] a);
+@@ -136,14 +138,14 @@ module i8244_gfx #(
+ 			4'h1, 4'h2, 4'h3: case (a[1:0])
+ 				2'd0: reg_byte = {chr_y[n], 1'b0};
+ 				2'd1: reg_byte = chr_x[n];
+-				2'd2: reg_byte = chr_ptr[n][7:0];
+-				default: reg_byte = {4'h0, chr_col[n], chr_ptr[n][8]};
++				2'd2: reg_byte = chr_ptr[n];
++				default: reg_byte = {4'h0, chr_col[n], chr_ptr8[n]};
+ 			endcase
+ 			4'h4, 4'h5, 4'h6, 4'h7: case (a[1:0])
+ 				2'd0: reg_byte = {quad_y[a[5:4]], 1'b0};
+ 				2'd1: reg_byte = quad_x[a[5:4]];
+-				2'd2: reg_byte = quad_ptr[qj][7:0];
+-				default: reg_byte = {4'h0, quad_col[qj], quad_ptr[qj][8]};
++				2'd2: reg_byte = quad_ptr[qj];
++				default: reg_byte = {4'h0, quad_col[qj], quad_ptr8[qj]};
+ 			endcase
+ 			4'h8, 4'h9: reg_byte = spr_shape[a[4:0]];
+ 			4'hC: if (a[3:0] < 4'd9)  reg_byte = hgrid[a[3:0]];
+@@ -209,11 +211,11 @@ module i8244_gfx #(
+ 		for (int i = 0; i < 12; i++) begin
+ 			ss_live.chr_y[i]   = chr_y[i];
+ 			ss_live.chr_x[i]   = chr_x[i];
+-			ss_live.chr_ptr[i] = chr_ptr[i];
++			ss_live.chr_ptr[i] = {chr_ptr8[i], chr_ptr[i]};
+ 			ss_live.chr_col[i] = chr_col[i];
+ 		end
+ 		for (int k = 0; k < 16; k++) begin
+-			ss_live.quad_ptr[k] = quad_ptr[k];
++			ss_live.quad_ptr[k] = {quad_ptr8[k], quad_ptr[k]};
+ 			ss_live.quad_col[k] = quad_col[k];
+ 		end
+ 		for (int c = 0; c < 9; c++) begin
+@@ -246,18 +248,18 @@ module i8244_gfx #(
+ 					4'h1, 4'h2, 4'h3: case (acc_addr[1:0])
+ 						2'd0: chr_y[wr_chr] <= acc_wdata[7:1];
+ 						2'd1: chr_x[wr_chr] <= acc_wdata;
+-						2'd2: chr_ptr[wr_chr][7:0] <= acc_wdata;
++						2'd2: chr_ptr[wr_chr] <= acc_wdata;
+ 						default: begin
+-							chr_ptr[wr_chr][8] <= acc_wdata[0];
++							chr_ptr8[wr_chr] <= acc_wdata[0];
+ 							chr_col[wr_chr]    <= acc_wdata[3:1];
+ 						end
+ 					endcase
+ 					default: case (acc_addr[1:0])
+ 						2'd0: quad_y[acc_addr[5:4]] <= acc_wdata[7:1];
+ 						2'd1: quad_x[acc_addr[5:4]] <= acc_wdata;
+-						2'd2: quad_ptr[wr_qj][7:0] <= acc_wdata;
++						2'd2: quad_ptr[wr_qj] <= acc_wdata;
+ 						default: begin
+-							quad_ptr[wr_qj][8] <= acc_wdata[0];
++							quad_ptr8[wr_qj] <= acc_wdata[0];
+ 							quad_col[wr_qj]    <= acc_wdata[3:1];
+ 						end
+ 					endcase
+@@ -287,11 +289,11 @@ module i8244_gfx #(
+ 			for (int i = 0; i < 12; i++) begin
+ 				chr_y[i]   <= ss_st.chr_y[i];
+ 				chr_x[i]   <= ss_st.chr_x[i];
+-				chr_ptr[i] <= ss_st.chr_ptr[i];
++				{chr_ptr8[i], chr_ptr[i]} <= ss_st.chr_ptr[i];
+ 				chr_col[i] <= ss_st.chr_col[i];
+ 			end
+ 			for (int k = 0; k < 16; k++) begin
+-				quad_ptr[k] <= ss_st.quad_ptr[k];
++				{quad_ptr8[k], quad_ptr[k]} <= ss_st.quad_ptr[k];
+ 				quad_col[k] <= ss_st.quad_col[k];
+ 			end
+ 			for (int c = 0; c < 9; c++) begin
+@@ -329,7 +331,7 @@ module i8244_gfx #(
+ 		for (int i = 0; i < 12; i++) begin
+ 			hm_c[i] = vl_c[i] & cam_ok & (dispen | ~sh_c[i]) & (cam_dot == chr_x[i]);
+ 			if (hm_c[i])
+-				lss = lss | {chr_col[i], chr_ptr[i]};
++				lss = lss | {chr_col[i], chr_ptr8[i], chr_ptr[i]};
+ 			hm_n = hm_n + {4'd0, hm_c[i]};
+ 		end
+ 		for (int q = 0; q < 4; q++) begin
+@@ -338,7 +340,7 @@ module i8244_gfx #(
+ 			                                       : (cam_dot == quad_x[q]));
+ 			qsel[q] = {2'(q), qprog[q] ? qsub[q] : 2'd0};
+ 			if (hm_q[q])
+-				lss = lss | {quad_col[qsel[q]], quad_ptr[qsel[q]]};
++				lss = lss | {quad_col[qsel[q]], quad_ptr8[qsel[q]], quad_ptr[qsel[q]]};
+ 			hm_n = hm_n + {4'd0, hm_q[q]};
+ 		end
+ 	end
+diff --git a/rtl/mcs48/mcs48.sv b/rtl/mcs48/mcs48.sv
+index 460230f..23e318d 100644
+--- a/rtl/mcs48/mcs48.sv
++++ b/rtl/mcs48/mcs48.sv
+@@ -19,12 +19,11 @@
+ // byte comes back at t = 3 of the following cycle, from the mask ROM or, with
+ // PSEN, from BUS. Each instruction starts at that t = 3 edge.
+ 
+-`default_nettype none
+ 
+ module mcs48 #(
+ 	parameter integer VARIANT  = 8048,                   // 8048, 8049, 8035, 8039
+-	parameter         ROM_INIT = "rtl/roms/data0.mem",  // internal mask ROM image, simulation init
+-	parameter         ROM_MIF  = "rtl/roms/data0.mif",  // the same image for Quartus
++	parameter         ROM_INIT = "cache/odyssey2/rtl/roms/data0.mem",  // internal mask ROM image, simulation init
++	parameter         ROM_MIF  = "cache/odyssey2/rtl/roms/data0.mif",  // the same image for Quartus
+ 	parameter integer SS_BASE  = 32,                     // SSW_CPU
+ 	parameter bit     SAVESTATE = 1'b1                   // 0: no savestate words or region port
+ ) (
+diff --git a/rtl/sp0256/spr_rom.sv b/rtl/sp0256/spr_rom.sv
+index 5979ada..eac357e 100644
+--- a/rtl/sp0256/spr_rom.sv
++++ b/rtl/sp0256/spr_rom.sv
+@@ -21,8 +21,8 @@
+ module spr_rom #(
+ 	parameter integer SIZE     = 128,
+ 	parameter [4:0]   CS_CODE  = 5'b01000,
+-	parameter         ROM_INIT = "rtl/roms/data8.mem",
+-	parameter         ROM_MIF  = "rtl/roms/data8.mif",
++	parameter         ROM_INIT = "cache/odyssey2/rtl/roms/data8.mem",
++	parameter         ROM_MIF  = "cache/odyssey2/rtl/roms/data8.mif",
+ 	parameter integer SS_BASE  = 336,
+ 	parameter bit     SAVESTATE = 1'b1    // 0: no savestate word
+ ) (

@@ -3,14 +3,14 @@
 Several systems on one Sipeed Tang Nano 20K: a menu picks a core and a disk or
 cartridge image from the SD card, and the board's BL616 loads the core into the
 FPGA. So far there are a PC/XT, a PC/AT, an NES, a SNES, a Mega Drive, a
-Master System, a Game Gear, a Game Boy (Color), an Atari 2600, a ZX Spectrum, a ZX81, an MSX,
+Master System, a Game Gear, a Game Boy (Color), an Atari 2600, a Videopac+, a ZX Spectrum, a ZX81, an MSX,
 a Commodore 64, a VIC-20, an Atari ST and an Amiga.
 
 ## Using it
 
 The card needs an exFAT partition with the cores in `cores/` and each system's
 images in a folder of `images/` (both PCs': `images/pc/`, the consoles': `images/nes/`,
-`snes/`, `md/`, `sms/`, `gg/`, `gb/`, `a2600/`; `zx/`, `zx81/`, `msx/`, `c64/`, `vic20/`, `atarist/`,
+`snes/`, `md/`, `sms/`, `gg/`, `gb/`, `a2600/`, `videopac/`; `zx/`, `zx81/`, `msx/`, `c64/`, `vic20/`, `atarist/`,
 `amiga/`). An image has to be in
 one piece on the card. A plain copy may land in the gaps that deleted files left, and then the menu says "file in
 several pieces". `tools/cardcopy.py copy images/md GAMES...` copies through the board and avoids that, `cardcopy.py mend`
@@ -50,6 +50,7 @@ The cores, and what each takes of the chip's 20,736 LUTs and 46 block RAMs (Gowi
 | [cores/gg/](cores/gg/) | a Game Gear, from the Master System's source |  | 8,200 (40%) | 30 (66%) |
 | [cores/gb/](cores/gb/) | a Game Boy (Open Pocket GBC's) | Game Boy, Game Boy Color | 10,888 (53%) | 39 (85%) |
 | [cores/a2600/](cores/a2600/) | an Atari 2600 (A2600Nano's, ported from VHDL) |  | 7,855 (38%) | 30 (66%) |
+| [cores/videopac/](cores/videopac/) | a Philips Videopac+ G7400 (MiSTer's) | PAL | 8,286 (40%) | 24 (53%) |
 | [cores/zx/](cores/zx/) | a ZX Spectrum | 48K, 128K | 7,132 (35%) | 33 (72%) |
 | [cores/zx81/](cores/zx81/) | a ZX81 | ZX81 with 16 KB, ZX80 | 6,315 (31%) | 35 (77%) |
 | [cores/msx/](cores/msx/) | an MSX, for cartridges | MSX1 with 64 KB | 7,895 (39%) | 35 (77%) |
@@ -74,6 +75,8 @@ The cores, and what each takes of the chip's 20,736 LUTs and 46 block RAMs (Gowi
     make -C cores/sms bitstreams    # both
     make -C cores/gb bitstream
     make -C cores/a2600 bitstream
+    make -C cores/videopac roms BIOS=...    # its BIOS, first
+    make -C cores/videopac bitstream
     make -C cores/zx bitstream
     make -C cores/zx81 bitstream
     make -C cores/msx bitstream

@@ -46,6 +46,7 @@ LIBRETRO = {
     "gbc": "Nintendo_-_Game_Boy_Color",
     "pce": "NEC_-_PC_Engine_-_TurboGrafx_16",
     "a2600": "Atari_-_2600",
+    "videopac": "Philips_-_Videopac",
     "zx": "Sinclair_-_ZX_Spectrum",
     "zx81": "Sinclair_-_ZX_81",
     "msx": "Microsoft_-_MSX",

@@ -16,6 +16,7 @@ static const struct { const char *stem, *name, *full; uint16_t colour; } s_known
     { "md", "Mega Drive", "Sega Mega Drive / Genesis", RGB(70, 76, 92) },
     { "pce", "PC Engine", "NEC PC Engine / TurboGrafx-16", RGB(236, 104, 36) },
     { "a2600", "Atari 2600", "Atari 2600 Video Computer System", RGB(168, 92, 48) },
+    { "videopac", "Videopac", "Philips Videopac+ G7400 / Odyssey 2", RGB(190, 60, 140) },
     { "zx", "ZX Spectrum", "Sinclair ZX Spectrum 48K and 128K", RGB(198, 40, 88) },
     { "zx81", "ZX81", "Sinclair ZX81", RGB(96, 96, 104) },
     { "msx", "MSX", "MSX home computer", RGB(48, 104, 168) },

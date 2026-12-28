@@ -1,6 +1,6 @@
 # Gowin synthesis, place and route and bitstream of a home computer for the Tang Nano
 # 20K. The core's build.tcl sets sys (its directory's name) and files (its own), then
-# sources this; cst, if set, are more constraints, and launch 0 says that they place the launch
+# sources this; incs, if set, are more include directories, cst more constraints, and launch 0 says that they place the launch
 # parameters. Output: impl/pnr/$sys.fs
 set_device GW2AR-LV18QN88C8/I7 -name GW2AR-18C
 
@@ -34,7 +34,7 @@ add_file top.sdc
 set_option -top_module top
 set_option -output_base_name $sys
 set_option -verilog_std sysv2017
-set_option -include_path {"../../rtl/launch" "rtl"}
+set_option -include_path [join [concat ../../rtl/launch rtl [expr {[info exists incs] ? $incs : {}}]] {;}]
 set_option -rw_check_on_ram 1
 set_option -place_option [expr {[info exists ::env(PC_PLACE)] ? $::env(PC_PLACE) : 2}]
 set_option -route_option [expr {[info exists ::env(PC_ROUTE)] ? $::env(PC_ROUTE) : 0}]
