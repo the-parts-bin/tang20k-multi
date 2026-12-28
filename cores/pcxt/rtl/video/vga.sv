@@ -976,6 +976,11 @@ module vga #(
                 vrs = vrs >> 1;
                 svb = svb >> 1;
                 lcmp = lcmp >> 1;
+            end else begin
+                // The last line: a VGA's frame is the vertical total plus 2
+                // lines (447: 449 lines at 400, 523: 525 at 480), an
+                // interlaced field's already half that
+                vt = vt + 11'd1;
             end
         end else begin
             vt   = {2'b0, crtc[7][0], crtc[6]};

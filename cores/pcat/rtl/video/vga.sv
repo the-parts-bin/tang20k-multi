@@ -471,7 +471,9 @@ module vga (
     // ---------------------------------------------------------------------
     // CRTC
 
-    wire [9:0] vt   = {crtc[7][5], crtc[7][0], crtc[6]};
+    // The last line: a VGA's frame is the vertical total plus 2 lines (447:
+    // 449 lines at 400, 523: 525 at 480)
+    wire [9:0] vt   = {crtc[7][5], crtc[7][0], crtc[6]} + 10'd1;
     wire [9:0] vde  = {crtc[7][6], crtc[7][1], crtc[18]};
     wire [9:0] vrs  = {crtc[7][7], crtc[7][2], crtc[16]};
     wire [9:0] svb  = {crtc[9][5], crtc[7][3], crtc[21]};
