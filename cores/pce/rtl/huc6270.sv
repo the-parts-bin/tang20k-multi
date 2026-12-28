@@ -371,7 +371,32 @@ module huc6270 (
     wire         w_x = ce && wr && a[1] && ar == 5'h07, w_y = ce && wr && a[1] && ar == 5'h08;
     wire   [9:0] nx = a[0] ? {d[1:0], bxr[7:0]} : {bxr[9:8], d};
     wire   [8:0] ny = a[0] ? {d[0], byr[7:0]} : {byr[8], d};
-    wire   [8:0] ny1 = ny + 9'(early && !first);
+    // The vertical one counts for the line up to four dots into its display, and the first byte
+    // decides for the second. (R-Type, Bravoman and Ordyne write it as the display starts, an
+    // interrupt's few dots sooner or later: with one of the two bytes on the other side of the
+    // limit, the picture jumps by a line. Of the cards at hand none has its first byte between dots
+    // 1 and 5.)
+    logic        y_this, y_half;        // a write counts for this line; the second byte is still to come
+    wire         in_time = early || (hst == SHOW && hc == hdw && !dot[2] && !shown);
+    wire         this_y = a[0] ? y_this : in_time;
+    always_ff @(posedge clk) begin
+        if (bg_go && on)
+            y_this <= 1;
+        else if (!in_time && hst == SHOW && !y_half)
+            y_this <= 0;
+        if (w_y) begin
+            y_half <= !a[0];
+            if (!a[0])
+                y_this <= in_time;
+        end
+        if (hs)
+            y_half <= 0;
+        if (rst) begin
+            y_this <= 0;
+            y_half <= 0;
+        end
+    end
+    wire   [8:0] ny1 = ny + 9'(this_y && !first);
     wire         again = early && ((w_x && nx != bxr) || (w_y && ny1 != by));
     logic [15:0] entry;
     logic [31:0] nxt, cur;

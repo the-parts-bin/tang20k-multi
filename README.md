@@ -51,7 +51,7 @@ The cores, and what each takes of the chip's 20,736 LUTs and 46 block RAMs (Gowi
 | [cores/gb/](cores/gb/) | a Game Boy (Open Pocket GBC's) | Game Boy, Game Boy Color | 10,888 (53%) | 39 (85%) |
 | [cores/a2600/](cores/a2600/) | an Atari 2600 (A2600Nano's, ported from VHDL) |  | 7,855 (38%) | 30 (66%) |
 | [cores/videopac/](cores/videopac/) | a Philips Videopac+ G7400 (MiSTer's) | PAL | 8,286 (40%) | 24 (53%) |
-| [cores/pce/](cores/pce/) | a PC Engine, for HuCards (our own) | Japanese and American cards | 8,325 (40%) | 17 (37%) |
+| [cores/pce/](cores/pce/) | a PC Engine, for HuCards (our own) | Japanese and American cards | 8,364 (40%) | 17 (37%) |
 | [cores/zx/](cores/zx/) | a ZX Spectrum | 48K, 128K | 7,132 (35%) | 33 (72%) |
 | [cores/zx81/](cores/zx81/) | a ZX81 | ZX81 with 16 KB, ZX80 | 6,315 (31%) | 35 (77%) |
 | [cores/msx/](cores/msx/) | an MSX, for cartridges | MSX1 with 64 KB | 7,895 (39%) | 35 (77%) |
