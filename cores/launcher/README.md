@@ -1,7 +1,7 @@
 # The graphical menu
 
 A small computer in the FPGA that shows the systems and their images as
-covers, at 640 × 480. It is the m20 (m20-system/core) without the FPU and the
+covers, at 640 × 480. It is the computer of our [m20-system](https://github.com/the-parts-bin/m20-system) without the FPU and the
 span engine, with a 2D engine, a VGA picture and this repository's USB host and
 HDMI output instead. It takes the place of `cores/ui`, the plain text menu.
 
@@ -47,6 +47,7 @@ copies the program ([fw/](fw/)) from the flash (`launcher` in
 
     make fw          # the program
     make bitstream
+    make flash       # both into the FPGA's SPI flash, in place of the text menu
     make preview     # the menu on this PC with a made-up card: build/preview.ppm
     make test
 
@@ -54,7 +55,8 @@ copies the program ([fw/](fw/)) from the flash (`launcher` in
 The drawing goes through [sim/blit_model.h](sim/blit_model.h), which `make test`
 holds the 2D engine to.
 
-`rtl/VexiiRiscv.v` is generated: in the fork the-parts-bin/m9b-VexiiRiscv, branch
+`rtl/VexiiRiscv.v` is generated: in the fork [m9b-VexiiRiscv](https://github.com/the-parts-bin/m9b-VexiiRiscv), branch
 m20 at `3151703`, `./gen.sh nofpu`, then `tools/vexii_safe_ram.py rtl/VexiiRiscv.v`
 (see there why). It is MIT-licensed (`rtl/VexiiRiscv.LICENSE`); the font is
-DejaVu Sans (`fw/FONT-LICENSE`).
+DejaVu Sans (`fw/FONT-LICENSE`). The files from m20-system are Apache-2.0, the rest is GPL-3.0-or-later
+([LICENSE](LICENSE); [LICENSES.md](../../LICENSES.md) says which).

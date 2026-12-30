@@ -39,6 +39,7 @@ $(TESTS): sim-%: build/tb/tb sim/out/files
 	$< sim/out/$* $(MS) sim/out/$*.ppm $(ARGS) wav sim/out/$*.wav
 	$(PIC)
 sim/out/files: sim/files.py $(SIMDEPS)
+	mkdir -p sim/out
 	python3 sim/files.py sim/out
 	touch $@
 

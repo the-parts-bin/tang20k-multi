@@ -79,7 +79,8 @@ and the command into the keyboard's buffer.
 |---|---|
 | `rtl/port/video_vicii_656x.sv`, `via6522.sv` | FPGA64's VIC-II (Peter Wendrich, MiSTer) and Gideon Zweijtzer's 6522, from [C64Nano](https://github.com/MiSTle-Dev/C64Nano), translated by [tools/vhdl2sv](../../tools/vhdl2sv/) (`prepare_c64.py`) and compared with the originals in lockstep: no difference |
 | `rtl/port/mos6526.v` | the CIA by Rayne and slingshot, from there |
-| `rtl/port/sid_*` | the SID by Alexey Melnikov after Dag Lem's reDIP SID, from there; the DAC and the filter are under the CERN-OHL-S v2 |
+| `rtl/port/sid_*` | the SID by Alexey Melnikov, from there |
+| `sid_dac.sv`, `sid_filter.sv` | the SID's DAC and filter, by Dag Lem (reDIP SID) and Alexey Melnikov, under the CERN-OHL-S v2. That isn't compatible with the GPL of the rest, so `scripts/fetch.sh` gets them from C64Nano and they aren't in this repository; don't pass on bitstreams of this core ([LICENSES.md](../../LICENSES.md)) |
 | T65 | the CPUs, [a2600's](../a2600/) |
 | the rest | written for this core; the machine's timing follows FPGA64 |
 

@@ -1,4 +1,7 @@
-# tang20k-fw: replacement BL616 firmware for the Tang Nano 20K
+# Replacement BL616 firmware for the Tang Nano 20K
+
+From our [tang20k-fw](https://github.com/the-parts-bin/tang20k-fw), which has the debugger alone. The firmware here also
+loads cores from the SD card and runs the menu. Commands are relative to this repository's root.
 
 The Tang Nano 20K's onboard debugger is a BL616 microcontroller running Sipeed's
 firmware, which emulates an FTDI FT2232D: JTAG for the FPGA, plus a UART to it.
@@ -88,7 +91,7 @@ tools/setup_deps.sh
 This fetches the Bouffalo SDK (pinned revision) and Bouffalo's GCC 14.3
 toolchain into `third_party/` (about 2.8 GB), and creates `.venv` with
 `bflb-mcu-tool` and `pyusb`. Building the SD bridge bitstream also needs the
-Gowin IDE (set `GOWIN_HOME`; see [tools/gw_sh.sh](tools/gw_sh.sh)).
+Gowin IDE (set `GOWIN_HOME`; see [tools/gw_sh.sh](../tools/gw_sh.sh)).
 
 ### Build
 
@@ -147,7 +150,7 @@ tools/tang20k_ops.py load | reload | idcode | mbr | ...
 ```
 
 Run them with `.venv/bin/python`. The USB protocol (vendor requests 0xA0–0xA7)
-is documented in [firmware/README.md](firmware/README.md).
+is documented in [firmware/README.md](README.md).
 
 Drive mode reads at about 1 MB/s and writes at about 0.8 MB/s, limited by the
 single-data-line SPI link between the BL616 and the FPGA. Entering it replaces
@@ -158,9 +161,9 @@ FPGA's SPI flash.
 
 | Path | Contents |
 |---|---|
-| [firmware/](firmware/) | BL616 firmware (Bouffalo SDK + CherryUSB, bare metal) |
-| [cores/sdbridge/](cores/sdbridge/) | SD pass-through bitstream for drive mode (Gowin GW2AR-18) |
-| [tools/](tools/) | flashing, clock and drive-mode tools, `.fs` → slot converter, udev rules |
+| [firmware/](.) | BL616 firmware (Bouffalo SDK + CherryUSB, bare metal) |
+| [cores/sdbridge/](../cores/sdbridge/) | SD pass-through bitstream for drive mode (Gowin GW2AR-18) |
+| [tools/](../tools/) | flashing, clock and drive-mode tools, `.fs` → slot converter, udev rules |
 | [tests/](tests/) | hardware probes for the FT2232 emulation (purge, desync, overflow, …) |
 | [analysis/](analysis/) | notes and scripts from reverse-engineering the stock firmware |
 
@@ -171,7 +174,7 @@ runs killed mid-session), purge/desync probes, console, clock API, FPGA SRAM
 loading, SD drive mode read and write through exFAT and FAT16, eject back to the
 debugger. Not yet tested: Gowin Programmer, FPGA flash programming through the
 new firmware, sustained UART passthrough. Detailed results are in
-[firmware/README.md](firmware/README.md).
+[firmware/README.md](README.md).
 
 ## Acknowledgements
 

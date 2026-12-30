@@ -76,7 +76,7 @@ stumbles over (the self-test command, no interrupt before the first block writte
 
 | | |
 |---|---|
-| chipset | [NanoMig](https://github.com/MiSTle-Dev/NanoMig) by Till Harbaum, from Minimig: Dennis van Weeren, Jakub Bednarski, Tobias Gubener, Rok Krajnc, Alexey Melnikov, Mateusz Nalewajski and others, GPL-3.0 |
+| chipset | [NanoMig](https://github.com/MiSTle-Dev/NanoMig) by Till Harbaum, from Minimig: Dennis van Weeren, Jakub Bednarski, Tobias Gubener, Rok Krajnc, Alexey Melnikov, Mateusz Nalewajski and others. The repository has no licence of its own; Minimig's main files are GPL-3.0-or-later, `nanomig.v` and many smaller files say nothing |
 | fx68k | Jorge Cwik, GPL-3.0 |
 | AROS' ROM | the AROS Development Team, AROS Public License |
 | `rtl/` | written for this core |
@@ -89,4 +89,5 @@ stumbles over (the self-test command, no interrupt before the first block writte
     make -j3 sim        # Verilator: a floppy, two, a hard disk; with AROS, which takes a while
     make play GAME=... MS=6000 KEYS="28 5000"    # any disk: its picture and sound, sim/out/game.*
 
-GPL-3.0, see LICENSE.
+Our part is GPL-3.0-or-later, see [LICENSE](LICENSE). As the terms of the chipset aren't clear for every file, build the
+core for yourself, but don't pass its bitstream on ([LICENSES.md](../../LICENSES.md)).

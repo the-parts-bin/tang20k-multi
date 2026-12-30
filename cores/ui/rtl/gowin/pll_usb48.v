@@ -1,5 +1,5 @@
 // The USB host's 48 MHz: 27 * 16 / 9 (VCO 768 MHz). From nand2mario's
-// usb_hid_host (boards/tang-nano-20k, Apache 2.0: rtl/usb_fs/LICENSE).
+// usb_hid_host (boards/tang-nano-20k, Apache-2.0: firmware/LICENSE).
 module pll_usb48 (
     output wire clkout,
     output wire lock,

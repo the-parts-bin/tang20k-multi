@@ -123,8 +123,7 @@ placed design's figures and fails if it misses timing.
 - A USB keyboard (and mouse), and a USB socket wired to the board: the
   board's own USB-C port is its programmer, not the FPGA's. Port 0: D-
   pin 41, D+ pin 42; port 1: D- pin 54, D+ pin 56; plus 5 V and ground.
-  (The pins nestang uses.) Low-speed devices only, as most keyboards and
-  mice are; no hubs.
+  (The pins nestang uses.) No hubs.
 - On the PC that builds: Gowin EDA (the free Education edition, V1.9.11.03
   here) in `~/gowin/IDE` or `$GOWIN_HOME`, openFPGALoader, Python 3, nasm,
   git; Verilator 5 for the simulation.
@@ -378,5 +377,6 @@ point `PC_CACHE` at a cache that has them).
 
 GPL-3.0-or-later (LICENSE). THIRD_PARTY.md lists what is fetched (the
 chipset, the OPL2, the BIOSes, FreeDOS, the CPU tests), what is copied in
-(the HDMI and USB host modules) with their licences, and what comes from
-our own kr260-pc and m20.
+(the HDMI modules) with their licences, and what comes from our own
+[kr260-pc](https://github.com/the-parts-bin/kr260-pc) and
+[m20-system](https://github.com/the-parts-bin/m20-system).

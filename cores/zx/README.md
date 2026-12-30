@@ -53,7 +53,7 @@ reads that through ports of its own.
 
 | | LUTs | block RAM | packed |
 |---|---|---|---|
-| | 34% | 33 of 46 | 249 KB |
+| | 35% | 33 of 46 | 249 KB |
 
 ## Building
 

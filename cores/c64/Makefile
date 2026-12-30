@@ -10,8 +10,9 @@
 #                    16 KB of a 1541, instead of our own in dos/
 HZ     := 31527936
 T65    := $(addprefix ../a2600/rtl/port/,t65_pack.sv t65_alu.sv t65_mcode.sv t65.sv)
-OWN    := $(T65) $(wildcard rtl/port/*.sv rtl/port/*.v) $(addprefix rtl/,sid.sv c64_keys.sv cart.sv tape.sv drive.sv starter.sv machine.sv)
-ROMS   := cache/kernal.hex
+SID    := $(addprefix cache/c64nano/src/sid/,sid_dac.sv sid_filter.sv)
+OWN    := $(T65) $(SID) $(wildcard rtl/port/*.sv rtl/port/*.v) $(addprefix rtl/,sid.sv c64_keys.sv cart.sv tape.sv drive.sv starter.sv machine.sv)
+ROMS   := cache/kernal.hex $(SID)
 TESTS  := $(addprefix sim-,text.prg text.crt high.prg tape.t64 tape.tap disk.d64 $(addsuffix .crt,plain16 ocean funplay system3 dinamic magic simons easy))
 PIC     = python3 sim/files.py check sim/out/$*
 include ../../rtl/home/board/home.mk
@@ -23,7 +24,12 @@ $(filter-out %.crt,$(TESTS)): MS := 3600
 sim-disk.d64: MS := 8000
 sim-tape.tap: MS := 21000
 
-roms cache/kernal.hex: dos/dos.hex
+# (fetched, not copied: their licence, see scripts/fetch.manifest)
+$(SID) &: scripts/fetch.manifest $(wildcard scripts/patches/c64nano/*)
+	scripts/fetch.sh c64nano
+	touch $(SID)
+
+roms cache/kernal.hex: dos/dos.hex | $(SID)
 	scripts/fetch.sh
 	python3 -I scripts/roms.py cache/open cache "$(KERNAL)" "$(BASIC)" "$(CHARS)" "$(DOS)"
 

@@ -24,7 +24,7 @@ It runs MS-DOS 6.22, FreeDOS, DOS/4GW programs, Doom and Ultima VII. Doom's
   F12 menu), 8237 DMA (`at_dma.sv`: all its registers, transfers on the
   Sound Blaster's channel 1 alone), an 8253 PIT (`at_pit.sv`), port 61h
   with the refresh toggle.
-- VGA (`rtl/video/vga.sv`, adapted from kr260-pc) on HDMI, with HDMI sound.
+- VGA (`rtl/video/vga.sv`, adapted from [kr260-pc](https://github.com/the-parts-bin/kr260-pc)) on HDMI, with HDMI sound.
   Its display pipeline runs on the machine's clock and fills a FIFO that
   the 25.2 MHz dot clock empties; the text and graphics modes come out
   640 dots wide.
@@ -161,7 +161,9 @@ the serial port while the machine runs.
 
 ## Sources and licences
 
-GPL-3.0-or-later, as tang20k-pcxt. In this repository from elsewhere:
+GPL-3.0-or-later ([LICENSE](LICENSE)), as
+[tang20k-pcxt](https://github.com/the-parts-bin/tang20k-pcxt); this core began as
+[tang20k-pcat](https://github.com/the-parts-bin/tang20k-pcat). In this repository from elsewhere:
 - `rtl/hdmi`: Sameer Puri's hdl-util/hdmi (MIT or Apache-2.0), its TMDS
   encoder and packets.
 

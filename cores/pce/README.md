@@ -53,3 +53,7 @@ the video memory, the SDRAM's rules, and that every tile of the background is th
 CD-ROM games, the SuperGrafx, the Arcade Card, and cards with RAM of their own (Populous). The colour
 encoder's black and white mode is ignored. The video memory's accesses don't happen at the dots where the
 chip did them, and the processor waits for it less than on the real machine.
+
+## Licence
+
+GPL-3.0-or-later ([LICENSE](LICENSE)).

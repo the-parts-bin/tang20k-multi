@@ -2,6 +2,7 @@
 #
 #   make fw          build/launcher.img (riscv64-unknown-elf-gcc)
 #   make bitstream   impl/pnr/launcher.fs (Gowin EDA)
+#   make flash       both into the board's SPI flash (openFPGALoader)
 #   make preview     the menu with a made-up card, drawn on this PC: build/preview.ppm
 #   make test        the 2D engine against its model, and the whole computer
 #                    with a card, a pad and a stand-in for the BL616: its pictures
@@ -9,13 +10,16 @@
 RTL := $(wildcard rtl/*.sv rtl/*.v)
 V   := verilator --cc --exe --build -j 8 -O3 -Wno-fatal -Wno-lint
 
-.PHONY: fw rom bitstream preview test clean
+.PHONY: fw rom bitstream flash preview test clean
 fw:
 	$(MAKE) -C fw
 rom:
 	$(MAKE) -C bootrom
 bitstream: rom
 	./build.sh
+flash:
+	openFPGALoader -b tangnano20k -f --verify --file-type bin -o $$(python3 ../../tools/flashmap.py get launcher) build/launcher.img
+	openFPGALoader -b tangnano20k -f --verify -r impl/pnr/launcher.fs
 preview: build/card.img
 	$(MAKE) -C fw preview
 	build/preview build/preview.ppm "+++rr++" build/card.img

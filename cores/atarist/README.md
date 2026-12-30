@@ -63,7 +63,7 @@ the commands of the keyboard's processor, without being one.
 
 | LUTs | block RAM | packed |
 |---|---|---|
-| 84% | 17 of 46 | 349 KB |
+| 86% | 17 of 46 | 349 KB |
 
 ## What is whose
 
@@ -72,7 +72,7 @@ keyboard outside:
 
 | | |
 |---|---|
-| chipset | [MiSTeryNano](https://github.com/MiSTle-Dev/MiSTeryNano) by Till Harbaum, from the MiST and MiSTer cores: GSTMCU and shifter by Gyorgy Szombathelyi after the schematics that Christian Zietz recovered, MFP, ACIA, DMA, ACSI and FDC1772 from MiST. The repository has no licence of its own, most files are under the GPL |
+| chipset | [MiSTeryNano](https://github.com/MiSTle-Dev/MiSTeryNano) by Till Harbaum, from the MiST and MiSTer cores: GSTMCU and shifter by Gyorgy Szombathelyi after the schematics that Christian Zietz recovered, MFP, ACIA, DMA, ACSI and FDC1772 from MiST. The repository has no licence of its own, most of the larger files are under the GPL, `atarist.v` and many smaller ones say nothing |
 | fx68k, blitter | Jorge Cwik, GPL-3.0 |
 | JT49 | Jose Tejada, GPL-3.0 |
 | `rtl/` | written for this core |
@@ -85,4 +85,5 @@ keyboard outside:
     make -j3 sim        # Verilator: a floppy at 50 and at 60 Hz, a hard disk (needs mtools); ten minutes
     make play GAME=... MS=6000 KEYS="2c 2600"    # any disk: its picture and sound, sim/out/game.*
 
-GPL-3.0, see LICENSE.
+Our part is GPL-3.0-or-later, see [LICENSE](LICENSE). As the terms of the chipset aren't clear for every file, build the
+core for yourself, but don't pass its bitstream on ([LICENSES.md](../../LICENSES.md)).
