@@ -25,11 +25,17 @@ struct VideoDevice {
 
 std::string find_port();
 VideoDevice find_video();
+// A node given by hand, with the driver's name for it
+VideoDevice video_device(const std::string &node);
 // "yuyv" from a USB 3 device, "mjpeg" from a slower one
 std::string find_format(const std::string &node);
 // Words that name the capture device's sound card: the video name's first
 // word, and the ALSA card's names that contain it
 std::vector<std::string> sound_names(const std::string &video_name);
+// Turns on the capture switches of the capture device's own sound card (the
+// UGREEN 15390 starts with its "Digital In Capture Switch" off, and then
+// records silence): the names of those it turned on
+std::vector<std::string> capture_switches_on(const std::string &node);
 
 // ---------------------------------------------------------------------------
 // The serial link (link.cpp): reports to the board, its port E9h to stdout

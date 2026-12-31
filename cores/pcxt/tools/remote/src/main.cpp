@@ -239,7 +239,7 @@ int main(int argc, char **argv) {
     Args args = parse(argc, argv);
     if (args.port.empty())
         args.port = find_port();
-    VideoDevice vdev = args.video.empty() ? find_video() : VideoDevice{args.video, args.video};
+    VideoDevice vdev = args.video.empty() ? find_video() : video_device(args.video);
     std::string fmt = args.format == "auto" ? find_format(vdev.node) : args.format;
     std::optional<Shape> shape;
     int w, h;
@@ -263,6 +263,9 @@ int main(int argc, char **argv) {
     Input in{link, args.mouse_scale, {}};
     Recorder rec;
     auto cap = std::make_unique<Capture>(vdev.node, w, h, fmt);
+    if (args.audio != "none")
+        for (auto &sw : capture_switches_on(vdev.node))
+            fprintf(stderr, "remote: turned on the capture device's \"%s\"\n", sw.c_str());
     // (closed before SDL_Quit, which would otherwise free its streams first)
     auto sound = std::make_unique<Sound>(sound_names(vdev.name), args.audio, &rec);
     fprintf(stderr, "remote: serial %s, video %s (%s, %s), sound %s\n", args.port.c_str(),

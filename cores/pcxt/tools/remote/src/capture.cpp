@@ -53,6 +53,9 @@ struct Capture::Mjpeg {
     }
     // One JPEG to YUY2 of the frame's size; false if it would not decode
     bool decode(const uint8_t *data, size_t n, Frame &out) {
+        // (a UGREEN's first buffers are empty: not a JPEG, not tried)
+        if (n < 4 || data[0] != 0xFF || data[1] != 0xD8)
+            return false;
         in.assign(data, data + n);
         in.resize(n + AV_INPUT_BUFFER_PADDING_SIZE, 0);
         pkt->data = in.data();
